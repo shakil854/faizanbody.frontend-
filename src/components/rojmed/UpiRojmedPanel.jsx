@@ -86,6 +86,37 @@ export function UpiRojmedPanel({
   const [notes, setNotes] = useState('');
   const [savingEntry, setSavingEntry] = useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [ledgerModalOpen, setLedgerModalOpen] = useState(false);
+  const [ledgerLoading, setLedgerLoading] = useState(false);
+  const [ledgerData, setLedgerData] = useState(null);
+
+  const openAccountLedger = async (balanceItem) => {
+    setLedgerModalOpen(true);
+    setLedgerLoading(true);
+    setLedgerData({
+      account: {
+        type: balanceItem.type,
+        id: balanceItem.id,
+        label: balanceItem.label,
+        total_in: Number(balanceItem.total_in) || 0,
+        total_out: Number(balanceItem.total_out) || 0,
+        balance: Number(balanceItem.balance) || 0,
+      },
+      transactions: [],
+    });
+    try {
+      const res = await upiRojmedService.getAccountLedger({
+        type: balanceItem.type,
+        id: balanceItem.id,
+        date: selectedDate,
+      });
+      if (res) setLedgerData(res);
+    } catch (err) {
+      if (onNotify) onNotify('Failed to load account UPI transactions', 'error');
+    } finally {
+      setLedgerLoading(false);
+    }
+  };
 
   const loadAll = useCallback(async (dateVal = selectedDate) => {
     try {
@@ -569,24 +600,32 @@ export function UpiRojmedPanel({
           }}
         >
           <div style={{ fontSize: '0.76rem', fontWeight: 800, color: '#475569', marginBottom: '0.45rem' }}>
-            💳 કયા ખાતામાં કેટલા UPI પડ્યા છે (Khata-wise UPI Balance):
+            💳 કયા ખાતામાં કેટલા UPI પડ્યા છે (Khata-wise UPI Balance — વિગત જોવા ક્લિક કરો):
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
             {sheet.account_balances.map((b) => (
-              <span
+              <button
+                type="button"
                 key={`${b.type}:${b.id}`}
+                onClick={() => openAccountLedger(b)}
+                title="Click to view In/Out and all UPI transactions"
                 style={{
                   fontSize: '0.76rem',
                   fontWeight: 700,
-                  padding: '4px 10px',
+                  padding: '5px 11px',
                   borderRadius: '999px',
                   background: b.balance > 0 ? '#eff6ff' : '#fef2f2',
                   color: b.balance > 0 ? '#1d4ed8' : '#b91c1c',
                   border: `1px solid ${b.balance > 0 ? '#bfdbfe' : '#fecaca'}`,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
                 }}
               >
-                {b.label}: <strong>{formatRupee(b.balance)}</strong>
-              </span>
+                <span>{b.label}: <strong>{formatRupee(b.balance)}</strong></span>
+                <span style={{ fontSize: '0.68rem', opacity: 0.75 }}>🔍</span>
+              </button>
             ))}
           </div>
         </div>
@@ -1386,6 +1425,182 @@ export function UpiRojmedPanel({
           </div>
         </div>
       </div>
+
+      {/* Account-wise UPI Transaction Ledger Modal */}
+      {ledgerModalOpen &&
+        createPortal(
+          <div
+            className="modal-backdrop"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundColor: 'rgba(15, 23, 42, 0.6)',
+              zIndex: 99999,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '0.85rem',
+            }}
+            onClick={() => setLedgerModalOpen(false)}
+          >
+            <div
+              style={{
+                backgroundColor: '#ffffff',
+                borderRadius: '14px',
+                width: '100%',
+                maxWidth: '580px',
+                maxHeight: '86vh',
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+                boxShadow: '0 20px 40px rgba(0,0,0,0.22)',
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                style={{
+                  padding: '0.9rem 1rem',
+                  borderBottom: '1px solid #e2e8f0',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  background: '#f8fafc',
+                }}
+              >
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>
+                    💳 {ledgerData?.account?.label || 'UPI Account Ledger'}
+                  </h3>
+                  <span style={{ fontSize: '0.73rem', color: '#64748b', fontWeight: 600 }}>
+                    તારીખ {selectedDate} સુધીના તમામ UPI વ્યવહાર (Transactions)
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="btn-modal-close"
+                  onClick={() => setLedgerModalOpen(false)}
+                  style={{
+                    background: '#e2e8f0',
+                    border: 'none',
+                    borderRadius: '8px',
+                    width: '30px',
+                    height: '30px',
+                    fontSize: '1.1rem',
+                    cursor: 'pointer',
+                    color: '#334155',
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+
+              {/* Top Summary Strip: Total In / Total Out / Net Balance */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(3, 1fr)',
+                  gap: '0.5rem',
+                  padding: '0.75rem 1rem',
+                  borderBottom: '1px solid #e2e8f0',
+                  background: '#ffffff',
+                }}
+              >
+                <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', padding: '0.55rem 0.65rem' }}>
+                  <div style={{ fontSize: '0.7rem', color: '#15803d', fontWeight: 700 }}>⬇️ કુલ આવ્યા (In)</div>
+                  <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#166534' }}>
+                    {formatRupee(ledgerData?.account?.total_in || 0)}
+                  </div>
+                </div>
+                <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '10px', padding: '0.55rem 0.65rem' }}>
+                  <div style={{ fontSize: '0.7rem', color: '#b91c1c', fontWeight: 700 }}>⬆️ કુલ આપ્યા (Out)</div>
+                  <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#991b1b' }}>
+                    {formatRupee(ledgerData?.account?.total_out || 0)}
+                  </div>
+                </div>
+                <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '10px', padding: '0.55rem 0.65rem' }}>
+                  <div style={{ fontSize: '0.7rem', color: '#1d4ed8', fontWeight: 700 }}>💳 બાકી (Balance)</div>
+                  <div style={{ fontSize: '0.95rem', fontWeight: 800, color: (ledgerData?.account?.balance || 0) >= 0 ? '#1e40af' : '#b91c1c' }}>
+                    {formatRupee(ledgerData?.account?.balance || 0)}
+                  </div>
+                </div>
+              </div>
+
+              {/* Transaction List */}
+              <div style={{ overflowY: 'auto', padding: '0.85rem 1rem', flex: 1 }}>
+                {ledgerLoading ? (
+                  <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b', fontWeight: 700 }}>
+                    લોડ થઈ રહ્યું છે...
+                  </div>
+                ) : !ledgerData?.transactions?.length ? (
+                  <div style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8', fontWeight: 700 }}>
+                    કોઈ UPI વ્યવહાર મળ્યા નથી.
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                    {ledgerData.transactions.map((tx, idx) => {
+                      const isIn = tx.direction === 'in';
+                      return (
+                        <div
+                          key={`${tx.id}-${idx}`}
+                          style={{
+                            border: '1px solid #e2e8f0',
+                            borderLeft: `4px solid ${isIn ? '#16a34a' : '#dc2626'}`,
+                            borderRadius: '10px',
+                            padding: '0.6rem 0.75rem',
+                            background: '#ffffff',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: '0.6rem',
+                          }}
+                        >
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.2rem' }}>
+                              <span
+                                style={{
+                                  fontSize: '0.68rem',
+                                  fontWeight: 800,
+                                  padding: '1px 7px',
+                                  borderRadius: '12px',
+                                  background: isIn ? '#dcfce7' : '#fee2e2',
+                                  color: isIn ? '#15803d' : '#b91c1c',
+                                }}
+                              >
+                                {isIn ? '⬇️ આવ્યા (In)' : '⬆️ આપ્યા (Out)'}
+                              </span>
+                              <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700 }}>{tx.date}</span>
+                            </div>
+                            <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a' }}>
+                              {isIn ? `કોની પાસેથી: ${tx.counterparty}` : `કોને આપ્યા: ${tx.counterparty}`}
+                            </div>
+                            {tx.particulars && (
+                              <div style={{ fontSize: '0.74rem', color: '#475569', marginTop: '2px' }}>{tx.particulars}</div>
+                            )}
+                            {tx.notes && (
+                              <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '1px' }}>📝 {tx.notes}</div>
+                            )}
+                          </div>
+
+                          <div
+                            style={{
+                              fontSize: '0.94rem',
+                              fontWeight: 800,
+                              color: isIn ? '#16a34a' : '#dc2626',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {isIn ? '+' : '-'}{formatRupee(tx.amount)}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   );
 }

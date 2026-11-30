@@ -29,6 +29,11 @@ export const upiRojmedService = {
     return response.data?.data;
   },
 
+  async getAccountLedger(params = {}) {
+    const response = await axiosInstance.get(ENDPOINTS.UPI_ROJMED_ACCOUNT_LEDGER, { params });
+    return response.data?.data;
+  },
+
   async getOptions() {
     const response = await axiosInstance.get(ENDPOINTS.UPI_ROJMED_OPTIONS);
     return response.data?.data || {
