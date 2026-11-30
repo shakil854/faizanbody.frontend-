@@ -14,8 +14,27 @@ export function OrderJobSheetModal({ isOpen, onClose, order }) {
 
   if (!isOpen || !order || !canPrint) return null;
 
-  const activeChosenSecInfo = ORDER_SECTIONS.find((s) => s.key === chosenFunction);
-  const activeChosenSecIndex = ORDER_SECTIONS.findIndex((s) => s.key === chosenFunction) + 1;
+  const getSectionMeta = (sectionKey) => {
+    if (sectionKey === 'body_and_machro') {
+      return {
+        isCombinedBodyMachro: true,
+        indexLabel: '3+4',
+        titleHindi: 'बॉडी वर्क + माछरो',
+        titleEnglish: 'Body Work & Machro',
+        fileSlug: '3_4_Body_Work_Machro',
+      };
+    }
+    const sec = ORDER_SECTIONS.find((s) => s.key === sectionKey);
+    if (!sec) return null;
+    const idx = ORDER_SECTIONS.findIndex((s) => s.key === sectionKey) + 1;
+    return {
+      ...sec,
+      indexLabel: String(idx),
+      fileSlug: `${idx}_${(sec.titleEnglish || 'Work').replace(/\s+/g, '_')}`,
+    };
+  };
+
+  const activeChosenMeta = getSectionMeta(chosenFunction);
 
   // 1. Share PDF directly to WhatsApp / Apps
   const handleShareDirect = async (sectionKey) => {
@@ -28,28 +47,20 @@ export function OrderJobSheetModal({ isOpen, onClose, order }) {
       await new Promise((r) => setTimeout(r, 150));
 
       const cleanTruck = (order.truck_chassis_no || 'order').replace(/[^a-zA-Z0-9_-]/g, '_');
-      const activeSec = sectionKey !== 'all'
-        ? ORDER_SECTIONS.find((s) => s.key === sectionKey)
-        : null;
+      const activeMeta = sectionKey !== 'all' ? getSectionMeta(sectionKey) : null;
 
-      const secIndex = activeSec
-        ? ORDER_SECTIONS.findIndex((s) => s.key === sectionKey) + 1
-        : null;
-
-      const secName = activeSec
-        ? `${secIndex}_${(activeSec.titleEnglish || 'Work').replace(/\s+/g, '_')}`
-        : 'Full_Order';
+      const secName = activeMeta ? activeMeta.fileSlug : 'Full_Order';
 
       const fileName = `FaizanBody_${cleanTruck}_${secName}.pdf`;
-      const slipTitle = activeSec
-        ? `Faizan Body Works - ${secIndex}. ${activeSec.titleHindi} (${activeSec.titleEnglish})`
+      const slipTitle = activeMeta
+        ? `Faizan Body Works - ${activeMeta.indexLabel}. ${activeMeta.titleHindi} (${activeMeta.titleEnglish})`
         : `Faizan Body Works - पूरा आर्डर (${order.truck_chassis_no || 'Order'})`;
 
       const result = await sharePdfFile({
         elementId: 'printableSheet',
         fileName,
         title: slipTitle,
-        text: `Job Slip PDF: ${order.truck_chassis_no || 'Order'} - ${activeSec ? `${secIndex}. ${activeSec.titleHindi}` : 'पूरा आर्डर'} (Shade: ${order.shade_no || '—'})`,
+        text: `Job Slip PDF: ${order.truck_chassis_no || 'Order'} - ${activeMeta ? `${activeMeta.indexLabel}. ${activeMeta.titleHindi}` : 'पूरा आर्डर'} (Shade: ${order.shade_no || '—'})`,
       });
 
       if (result?.method === 'downloaded') {
@@ -77,17 +88,9 @@ export function OrderJobSheetModal({ isOpen, onClose, order }) {
       await new Promise((r) => setTimeout(r, 150));
 
       const cleanTruck = (order.truck_chassis_no || 'order').replace(/[^a-zA-Z0-9_-]/g, '_');
-      const activeSec = sectionKey !== 'all'
-        ? ORDER_SECTIONS.find((s) => s.key === sectionKey)
-        : null;
+      const activeMeta = sectionKey !== 'all' ? getSectionMeta(sectionKey) : null;
 
-      const secIndex = activeSec
-        ? ORDER_SECTIONS.findIndex((s) => s.key === sectionKey) + 1
-        : null;
-
-      const secName = activeSec
-        ? `${secIndex}_${(activeSec.titleEnglish || 'Work').replace(/\s+/g, '_')}`
-        : 'Full_Order';
+      const secName = activeMeta ? activeMeta.fileSlug : 'Full_Order';
 
       const fileName = `FaizanBody_${cleanTruck}_${secName}.pdf`;
 
@@ -96,7 +99,7 @@ export function OrderJobSheetModal({ isOpen, onClose, order }) {
         fileName,
       });
 
-      setPdfToast(`✅ ${activeSec ? `${secIndex}. ${activeSec.titleHindi}` : 'पूरा आर्डर'} PDF सेव हो गई!`);
+      setPdfToast(`✅ ${activeMeta ? `${activeMeta.indexLabel}. ${activeMeta.titleHindi}` : 'पूरा आर्डर'} PDF सेव हो गई!`);
       setTimeout(() => setPdfToast(''), 3000);
     } catch (err) {
       console.error('Error downloading PDF:', err);
@@ -112,8 +115,10 @@ export function OrderJobSheetModal({ isOpen, onClose, order }) {
   const page2Sections = ORDER_SECTIONS.slice(3, 6); // Machro, Accessories, Finishing
 
   const activeSectionInfo = selectedSection !== 'all'
-    ? ORDER_SECTIONS.find((s) => s.key === selectedSection)
+    ? getSectionMeta(selectedSection)
     : null;
+  const bodyWorkSection = ORDER_SECTIONS.find((s) => s.key === 'body_work');
+  const machroSection = ORDER_SECTIONS.find((s) => s.key === 'machro');
 
   // Render individual section with fields and checkboxes
   const renderSection = (sec) => {
@@ -332,7 +337,7 @@ export function OrderJobSheetModal({ isOpen, onClose, order }) {
               </div>
             </div>
 
-            {/* 6 Clean Selection Chips */}
+            {/* 6 Clean Selection Chips + Combined 3+4 Option */}
             <div className="function-chips-selector">
               {ORDER_SECTIONS.map((sec, idx) => (
                 <button
@@ -345,6 +350,15 @@ export function OrderJobSheetModal({ isOpen, onClose, order }) {
                   <span className="chip-pill-text">{sec.titleHindi}</span>
                 </button>
               ))}
+              <button
+                type="button"
+                className={`function-chip-pill ${chosenFunction === 'body_and_machro' ? 'active' : ''}`}
+                onClick={() => setChosenFunction('body_and_machro')}
+                style={{ gridColumn: 'span 2' }}
+              >
+                <span className="chip-pill-num">3+4</span>
+                <span className="chip-pill-text">बॉडी वर्क + माछरो (दोनों साथ)</span>
+              </button>
             </div>
 
             {/* Action Button for Selected Function */}
@@ -361,7 +375,7 @@ export function OrderJobSheetModal({ isOpen, onClose, order }) {
                 <span>
                   {isGeneratingPdf && selectedSection === chosenFunction
                     ? 'PDF बन रहा है...'
-                    : `${activeChosenSecIndex}. ${activeChosenSecInfo?.titleHindi} PDF WhatsApp भेजें`}
+                    : `${activeChosenMeta?.indexLabel}. ${activeChosenMeta?.titleHindi} PDF WhatsApp भेजें`}
                 </span>
               </button>
 
@@ -775,7 +789,7 @@ export function OrderJobSheetModal({ isOpen, onClose, order }) {
                 <div className="paper-single-title-row">
                   <h2 className="paper-shop-heading">FAIZAN BODY WORKS</h2>
                   <span className="paper-slip-badge">
-                    {ORDER_SECTIONS.findIndex((s) => s.key === selectedSection) + 1}. {activeSectionInfo?.titleHindi} ({activeSectionInfo?.titleEnglish}) — कारीगर कार्य स्लिप
+                    {activeSectionInfo?.indexLabel}. {activeSectionInfo?.titleHindi} ({activeSectionInfo?.titleEnglish}) — कारीगर कार्य स्लिप
                   </span>
                 </div>
 
@@ -824,6 +838,42 @@ export function OrderJobSheetModal({ isOpen, onClose, order }) {
                       })}
                     </div>
                   </div>
+                ) : selectedSection === 'body_and_machro' ? (
+                  [bodyWorkSection, machroSection].filter(Boolean).map((secItem) => (
+                    <div key={secItem.key} className="paper-section-block" style={{ marginBottom: '16px' }}>
+                      <div className="paper-sec-top-line">
+                        <span className="paper-sec-title">
+                          {secItem.titleHindi} ({secItem.titleEnglish})
+                        </span>
+                        <div className="paper-three-boxes">
+                          <div className="paper-rect-box">{order[secItem.key]?.boxes?.[0] || ''}</div>
+                          <div className="paper-rect-box">{order[secItem.key]?.boxes?.[1] || ''}</div>
+                          <div className="paper-rect-box">{order[secItem.key]?.boxes?.[2] || ''}</div>
+                        </div>
+                      </div>
+
+                      <div className="paper-items-list" style={{ marginTop: '8px' }}>
+                        {secItem.items.map((item) => {
+                          const itemData = order[secItem.key]?.items?.[item.key] || { value: '', done: false };
+                          return (
+                            <div key={item.key} className="paper-item-row right-check" style={{ margin: '6px 0' }}>
+                              <span className="paper-item-label">{item.label}:</span>
+                              <span className="paper-item-underline">{itemData.value || ''}</span>
+                              {item.extraKey && (
+                                <>
+                                  <span className="paper-item-label" style={{ marginLeft: '8px' }}>{item.extraLabel}:</span>
+                                  <span className="paper-item-underline" style={{ flex: 0.6 }}>{order[secItem.key]?.items?.[item.extraKey]?.value || ''}</span>
+                                </>
+                              )}
+                              <div className={`paper-checkbox-box ${itemData.done ? 'checked' : ''}`}>
+                                {itemData.done && '✓'}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))
                 ) : (
                   <div className="paper-section-block">
                     <div className="paper-sec-top-line">
