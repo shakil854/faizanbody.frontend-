@@ -74,8 +74,11 @@ export function UpiRojmedPanel({
   const [entryType, setEntryType] = useState('aavak'); // 'aavak' | 'javak'
   const [fromType, setFromType] = useState('truck_account');
   const [fromId, setFromId] = useState('');
+  const [fromMode, setFromMode] = useState('khata');
+  const [fromSearch, setFromSearch] = useState('');
   const [toType, setToType] = useState('general');
   const [toId, setToId] = useState('');
+  const [toSearch, setToSearch] = useState('');
   const [toMode, setToMode] = useState('khata'); // 'khata' (ચૂકવ્યા - add to Khata) | 'balance' (ખાલી UPI Balance રાખવા આપ્યા - no Khata)
   const [amount, setAmount] = useState('');
   const [entryDate, setEntryDate] = useState(selectedDate);
@@ -174,18 +177,29 @@ export function UpiRojmedPanel({
     return [];
   };
 
+  const getFilteredOptionList = (type, searchQuery = '') => {
+    const list = getOptionListForType(type);
+    const q = (searchQuery || '').trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((opt) => (opt.label || '').toLowerCase().includes(q));
+  };
+
   const openEntryModal = (defaultType = 'aavak') => {
     setEditingEntry(null);
     setEntryType(defaultType);
+    setFromSearch('');
+    setToSearch('');
     if (defaultType === 'aavak') {
       setFromType('truck_account');
       setFromId('');
+      setFromMode('khata');
       setToType('general');
       setToId('');
       setToMode('balance');
     } else {
       setFromType('general');
       setFromId('');
+      setFromMode('balance');
       setToType('vyapari_account');
       setToId('');
       setToMode('khata');
@@ -202,8 +216,11 @@ export function UpiRojmedPanel({
     setEntryType(row.entry_type || 'aavak');
     setFromType(row.from_type || 'general');
     setFromId(row.from_id ? String(row.from_id) : '');
+    setFromMode(row.from_mode || 'khata');
+    setFromSearch('');
     setToType(row.to_type || 'general');
     setToId(row.to_id ? String(row.to_id) : '');
+    setToSearch('');
     setToMode(row.to_mode || 'khata');
     setAmount(String(row.amount || ''));
     setEntryDate(row.date || selectedDate);
@@ -234,6 +251,7 @@ export function UpiRojmedPanel({
       amount: numAmt,
       from_type: fromType,
       from_id: fromType === 'general' ? null : Number(fromId),
+      from_mode: fromType === 'general' ? 'balance' : fromMode,
       to_type: toType,
       to_id: toType === 'general' ? null : Number(toId),
       to_mode: toType === 'general' ? 'balance' : toMode,
@@ -1029,6 +1047,7 @@ export function UpiRojmedPanel({
                         onClick={() => {
                           setFromType(t.key);
                           setFromId('');
+                          setFromSearch('');
                         }}
                         style={{
                           fontSize: '0.72rem',
@@ -1046,19 +1065,66 @@ export function UpiRojmedPanel({
                     ))}
                   </div>
                   {fromType !== 'general' && (
-                    <select
-                      className="form-input"
-                      value={fromId}
-                      onChange={(e) => setFromId(e.target.value)}
-                      required
-                    >
-                      <option value="">-- Select Account --</option>
-                      {getOptionListForType(fromType).map((opt) => (
-                        <option key={opt.id} value={opt.id}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
+                    <>
+                      <input
+                        type="text"
+                        className="form-input"
+                        placeholder="🔍 ખાતું શોધો (Search account)..."
+                        value={fromSearch}
+                        onChange={(e) => setFromSearch(e.target.value)}
+                        style={{ marginBottom: '0.4rem', fontSize: '0.82rem', padding: '0.45rem 0.65rem' }}
+                      />
+                      <select
+                        className="form-input"
+                        value={fromId}
+                        onChange={(e) => setFromId(e.target.value)}
+                        required
+                      >
+                        <option value="">-- Select Account ({getFilteredOptionList(fromType, fromSearch).length}) --</option>
+                        {getFilteredOptionList(fromType, fromSearch).map((opt) => (
+                          <option key={opt.id} value={opt.id}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+
+                      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+                        <button
+                          type="button"
+                          onClick={() => setFromMode('khata')}
+                          style={{
+                            flex: 1,
+                            fontSize: '0.72rem',
+                            fontWeight: 700,
+                            padding: '6px 8px',
+                            borderRadius: '8px',
+                            border: `1.5px solid ${fromMode === 'khata' ? '#d97706' : '#cbd5e1'}`,
+                            background: fromMode === 'khata' ? '#fef3c7' : '#ffffff',
+                            color: fromMode === 'khata' ? '#92400e' : '#475569',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          📒 ખાતામાં પાડો (Add to Khata)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFromMode('balance')}
+                          style={{
+                            flex: 1,
+                            fontSize: '0.72rem',
+                            fontWeight: 700,
+                            padding: '6px 8px',
+                            borderRadius: '8px',
+                            border: `1.5px solid ${fromMode === 'balance' ? '#16a34a' : '#cbd5e1'}`,
+                            background: fromMode === 'balance' ? '#dcfce7' : '#ffffff',
+                            color: fromMode === 'balance' ? '#166534' : '#475569',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          💳 ખાલી UPI Balance રાખ્યા (No Khata)
+                        </button>
+                      </div>
+                    </>
                   )}
                 </div>
 
@@ -1075,6 +1141,7 @@ export function UpiRojmedPanel({
                         onClick={() => {
                           setToType(t.key);
                           setToId('');
+                          setToSearch('');
                         }}
                         style={{
                           fontSize: '0.72rem',
@@ -1093,14 +1160,22 @@ export function UpiRojmedPanel({
                   </div>
                   {toType !== 'general' && (
                     <>
+                      <input
+                        type="text"
+                        className="form-input"
+                        placeholder="🔍 ખાતું શોધો (Search account)..."
+                        value={toSearch}
+                        onChange={(e) => setToSearch(e.target.value)}
+                        style={{ marginBottom: '0.4rem', fontSize: '0.82rem', padding: '0.45rem 0.65rem' }}
+                      />
                       <select
                         className="form-input"
                         value={toId}
                         onChange={(e) => setToId(e.target.value)}
                         required
                       >
-                        <option value="">-- Select Account --</option>
-                        {getOptionListForType(toType).map((opt) => (
+                        <option value="">-- Select Account ({getFilteredOptionList(toType, toSearch).length}) --</option>
+                        {getFilteredOptionList(toType, toSearch).map((opt) => (
                           <option key={opt.id} value={opt.id}>
                             {opt.label}
                           </option>
