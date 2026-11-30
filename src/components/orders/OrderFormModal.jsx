@@ -5,6 +5,7 @@ import { DigitalSignaturePad } from './DigitalSignaturePad';
 import { OrderComboboxInput } from './OrderComboboxInput';
 import { useAuth } from '../../context/AuthContext';
 import { workerService } from '../../services/workerService';
+import { orderService } from '../../services/orderService';
 
 export function OrderFormModal({
   isOpen,
@@ -36,15 +37,21 @@ export function OrderFormModal({
     if (!isOpen) return;
     let active = true;
     const unsub = workerService.subscribe((data) => {
-      if (active && Array.isArray(data)) {
+      if (active && Array.isArray(data) && data.length > 0) {
         setWorkersList(data);
       }
     });
-    workerService.getWorkers().then((res) => {
+    orderService.getWorkerOptions().then((res) => {
       if (active && res?.success && Array.isArray(res.data)) {
         setWorkersList(res.data);
       }
-    }).catch(() => {});
+    }).catch(() => {
+      workerService.getWorkers().then((res) => {
+        if (active && res?.success && Array.isArray(res.data)) {
+          setWorkersList(res.data);
+        }
+      }).catch(() => {});
+    });
     return () => {
       active = false;
       unsub();

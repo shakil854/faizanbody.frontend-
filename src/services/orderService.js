@@ -182,6 +182,11 @@ export const orderService = {
     return response.data;
   },
 
+  async getWorkerOptions() {
+    const response = await axiosInstance.get(`${ENDPOINTS.ORDERS}/worker-options`);
+    return response.data;
+  },
+
   async deleteOrder(id) {
     const response = await axiosInstance.delete(`${ENDPOINTS.ORDERS}/${id}`);
     const numId = Number(id);
