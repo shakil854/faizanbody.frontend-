@@ -16,6 +16,10 @@ export const StockCard = React.memo(function StockCard({
   onOrder,
 }) {
   const isLow = Number(item.quantity) <= Number(item.min_alert_quantity);
+  const unitPrice = Number(item.unit_price) || 0;
+  const totalValue = (Number(item.quantity) || 0) * unitPrice;
+  const formatCurrency = (val) =>
+    '₹' + (Number(val) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
   return (
     <div className={`stock-item-compact-card ${isLow ? 'is-low-stock' : ''}`}>
@@ -122,9 +126,19 @@ export const StockCard = React.memo(function StockCard({
               In Stock
             </span>
           )}
-          {item.unit_price ? (
-            <span className="stock-price-tag">₹{item.unit_price}/{item.unit}</span>
-          ) : null}
+          {unitPrice > 0 ? (
+            <>
+              <span className="stock-price-tag">₹{unitPrice.toLocaleString('en-IN', { maximumFractionDigits: 2 })}/{item.unit}</span>
+              <span
+                className="stock-price-tag"
+                style={{ background: '#ecfdf5', color: '#047857', borderColor: '#a7f3d0', fontWeight: 700 }}
+              >
+                Value: {formatCurrency(totalValue)}
+              </span>
+            </>
+          ) : (
+            <span className="stock-price-tag" style={{ color: '#94a3b8' }}>Value: ₹0</span>
+          )}
         </div>
       </div>
 

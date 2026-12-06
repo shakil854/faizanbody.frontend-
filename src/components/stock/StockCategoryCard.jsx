@@ -18,6 +18,11 @@ export const StockCategoryCard = React.memo(function StockCategoryCard({
   );
   const lowCount = lowStockItems.length;
   const hasLowStock = lowCount > 0;
+  const categoryValue = items.reduce(
+    (sum, it) => sum + (Number(it.quantity) || 0) * (Number(it.unit_price) || 0),
+    0
+  );
+  const formattedCategoryValue = '₹' + categoryValue.toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
   // Get preview names for first 2-3 items
   const previewItems = items.slice(0, 3);
@@ -51,7 +56,8 @@ export const StockCategoryCard = React.memo(function StockCategoryCard({
           <div className="category-text-meta">
             <h4 className="category-card-name">{category.name}</h4>
             <span className="category-items-count-text">
-              {totalItems} {totalItems === 1 ? 'Item' : 'Items'}
+              {totalItems} {totalItems === 1 ? 'Item' : 'Items'} •{' '}
+              <strong style={{ color: '#047857' }}>{formattedCategoryValue}</strong>
             </span>
           </div>
         </div>

@@ -313,6 +313,14 @@ export function StockPage({ onBackToHome }) {
   // Metrics
   const lowStockCount = items.filter((i) => Number(i.quantity) <= Number(i.min_alert_quantity)).length;
   const totalItemsCount = items.length;
+  const totalStockValue = useMemo(() => {
+    return items.reduce((sum, item) => {
+      const qty = Number(item.quantity) || 0;
+      const price = Number(item.unit_price) || 0;
+      return sum + qty * price;
+    }, 0);
+  }, [items]);
+  const formattedTotalStockValue = '₹' + totalStockValue.toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
   return (
     <div className="workers-page-shell">
@@ -354,9 +362,26 @@ export function StockPage({ onBackToHome }) {
         {/* Action Header Row with View Mode Switch, Manage Categories & Audit Log */}
         <div className="stock-actions-bar">
           <div className="stock-actions-left">
-            <h3 className="stock-actions-title">
-              Stock & Materials
-            </h3>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <h3 className="stock-actions-title">
+                Stock & Materials
+              </h3>
+              <span
+                style={{
+                  background: '#ecfdf5',
+                  color: '#047857',
+                  border: '1px solid #a7f3d0',
+                  borderRadius: '999px',
+                  padding: '3px 10px',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                }}
+                title="Total value of all stock items (Quantity × Unit Price)"
+              >
+                All Stock Value: {formattedTotalStockValue}
+              </span>
+            </div>
 
             {/* View Mode Switch: Category Cards (Main) vs All Items (List) */}
             <div className="stock-view-mode-toggle">

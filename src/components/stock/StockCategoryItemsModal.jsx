@@ -58,6 +58,12 @@ export function StockCategoryItemsModal({
   const lowCount = items.filter(
     (it) => Number(it.quantity) <= Number(it.min_alert_quantity)
   ).length;
+  const categoryTotalValue = items.reduce(
+    (sum, it) => sum + (Number(it.quantity) || 0) * (Number(it.unit_price) || 0),
+    0
+  );
+  const formatCurrency = (val) =>
+    '₹' + (Number(val) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
   return (
     <div className="stock-modal-overlay category-items-modal-overlay" onClick={onClose}>
@@ -87,6 +93,20 @@ export function StockCategoryItemsModal({
                   {lowCount > 0 && (
                     <span className="cat-chip-low">⚠️ {lowCount} Low</span>
                   )}
+                  <span
+                    className="cat-chip-value"
+                    style={{
+                      background: '#ecfdf5',
+                      color: '#047857',
+                      border: '1px solid #a7f3d0',
+                      borderRadius: '999px',
+                      padding: '2px 8px',
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                    }}
+                  >
+                    {formatCurrency(categoryTotalValue)}
+                  </span>
                 </div>
               </div>
             </div>
@@ -201,6 +221,8 @@ export function StockCategoryItemsModal({
             <div className="cat-modal-items-column">
               {filteredCategoryItems.map((item) => {
                 const isLow = Number(item.quantity) <= Number(item.min_alert_quantity);
+                const unitPrice = Number(item.unit_price) || 0;
+                const itemValue = (Number(item.quantity) || 0) * unitPrice;
 
                 return (
                   <div
@@ -216,9 +238,28 @@ export function StockCategoryItemsModal({
                         )}
                       </div>
 
-                      <div className={`cat-item-stock-badge ${isLow ? 'badge-low' : 'badge-ok'}`}>
-                        <span className="cat-item-qty">{item.quantity}</span>
-                        <span className="cat-item-unit">{item.unit}</span>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '3px' }}>
+                        <div className={`cat-item-stock-badge ${isLow ? 'badge-low' : 'badge-ok'}`}>
+                          <span className="cat-item-qty">{item.quantity}</span>
+                          <span className="cat-item-unit">{item.unit}</span>
+                        </div>
+                        <span
+                          style={{
+                            fontSize: '0.72rem',
+                            fontWeight: 700,
+                            color: unitPrice > 0 ? '#047857' : '#94a3b8',
+                            background: unitPrice > 0 ? '#ecfdf5' : '#f8fafc',
+                            border: `1px solid ${unitPrice > 0 ? '#a7f3d0' : '#e2e8f0'}`,
+                            borderRadius: '6px',
+                            padding: '1px 6px',
+                            whiteSpace: 'nowrap',
+                          }}
+                          title={unitPrice > 0 ? `₹${unitPrice}/${item.unit} × ${item.quantity}` : 'Unit price not set'}
+                        >
+                          {unitPrice > 0
+                            ? `${formatCurrency(itemValue)} (${formatCurrency(unitPrice)}/${item.unit})`
+                            : 'Value: ₹0'}
+                        </span>
                       </div>
                     </div>
 
