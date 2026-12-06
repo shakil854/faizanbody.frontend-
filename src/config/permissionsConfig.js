@@ -139,6 +139,11 @@ export const APP_MODULES = [
         description: 'Record Jama (wage earnings) and Udhar (advances) payouts',
       },
       {
+        key: 'workers:khata_delete',
+        label: 'Delete Khata Entry (Jama/Udhar)',
+        description: 'Permanently delete Jama or Udhar entries from worker khata',
+      },
+      {
         key: 'workers:delete',
         label: 'Delete Worker',
         description: 'Permanently delete worker records from workshop directory',
@@ -207,6 +212,11 @@ export const APP_MODULES = [
         description: 'Record Jama (payment received) and Udhar (charges/expenses) entries',
       },
       {
+        key: 'truck_accounts:khata_delete',
+        label: 'Delete Khata Entry (Jama/Udhar)',
+        description: 'Permanently delete Jama or Udhar entries from truck account ledger',
+      },
+      {
         key: 'truck_accounts:print',
         label: 'WhatsApp Share & PDF',
         description: 'Share vehicle ledger on WhatsApp and export PDF statement',
@@ -244,6 +254,11 @@ export const APP_MODULES = [
         key: 'vyapari:khata',
         label: 'Manage Vyapari Khata Ledger',
         description: 'Record Jama (payments) and Udhar (bills/purchases) entries',
+      },
+      {
+        key: 'vyapari:khata_delete',
+        label: 'Delete Khata Entry (Jama/Udhar)',
+        description: 'Permanently delete Jama or Udhar entries from vyapari account ledger',
       },
       {
         key: 'vyapari:print',

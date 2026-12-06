@@ -1081,7 +1081,7 @@ export function TruckAccountModal({
                                   ✏️
                                 </button>
                                 <DeleteActionButton
-                                  permission="truck_accounts:khata"
+                                  permission="truck_accounts:khata_delete"
                                   module="truck_account_entry"
                                   entityId={row.id}
                                   entityMeta={{ accountId }}
@@ -1177,7 +1177,7 @@ export function TruckAccountModal({
                                   ✏️
                                 </button>
                                 <DeleteActionButton
-                                  permission="truck_accounts:khata"
+                                  permission="truck_accounts:khata_delete"
                                   module="truck_account_entry"
                                   entityId={row.id}
                                   entityMeta={{ accountId }}

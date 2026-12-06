@@ -1228,7 +1228,7 @@ export function VyapariModal({
                                   ✏️
                                 </button>
                                 <DeleteActionButton
-                                  permission="vyapari:khata"
+                                  permission="vyapari:khata_delete"
                                   module="vyapari_entry"
                                   entityId={row.id}
                                   entityMeta={{ accountId }}
@@ -1340,7 +1340,7 @@ export function VyapariModal({
                                   ✏️
                                 </button>
                                 <DeleteActionButton
-                                  permission="vyapari:khata"
+                                  permission="vyapari:khata_delete"
                                   module="vyapari_entry"
                                   entityId={row.id}
                                   entityMeta={{ accountId }}
