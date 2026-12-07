@@ -106,7 +106,7 @@ export function AuthProvider({ children }) {
     if (moduleId === 'users') return false; // Strictly admin only
     if (moduleId === 'quotations' || moduleId === 'quotation') return hasPermission('quotations:view');
     if (moduleId === 'orders') return hasPermission('orders:view');
-    if (moduleId === 'stock') return hasPermission('stock:view');
+    if (moduleId === 'stock') return hasPermission('stock:view') || hasPermission('stock:direct_sell');
     if (moduleId === 'workers') return hasPermission('workers:view');
     if (moduleId === 'truck_accounts' || moduleId === 'truck-accounts' || moduleId === 'truck_account') {
       return hasPermission('truck_accounts:view');

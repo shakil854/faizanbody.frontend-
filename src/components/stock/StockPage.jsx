@@ -9,6 +9,7 @@ import { StockCategoryModal } from './StockCategoryModal';
 import { StockHistoryModal } from './StockHistoryModal';
 import { StockDeleteModal } from './StockDeleteModal';
 import { StockOrderModal } from './StockOrderModal';
+import { StockDirectSellModal } from './StockDirectSellModal';
 import { StockFab } from './StockFab';
 import { StockUsageTab } from './StockUsageTab';
 import { Snackbar } from '../workers/Snackbar';
@@ -24,6 +25,7 @@ export function StockPage({ onBackToHome }) {
   const canTransactions = hasPermission('stock:transactions');
   const canOrder = hasPermission('stock:order');
   const canViewUnitPrice = hasPermission('stock:unit_price');
+  const canDirectSell = hasPermission('stock:direct_sell');
 
   // State
   const [items, setItems] = useState(() => stockService.getCachedItems());
@@ -55,6 +57,7 @@ export function StockPage({ onBackToHome }) {
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   const [orderingItem, setOrderingItem] = useState(null);
   const [bulkOrderData, setBulkOrderData] = useState(null); // { categoryName, items }
+  const [isDirectSellModalOpen, setIsDirectSellModalOpen] = useState(false);
 
   const [deletingItem, setDeletingItem] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -363,26 +366,50 @@ export function StockPage({ onBackToHome }) {
         {/* Action Header Row with View Mode Switch, Manage Categories & Audit Log */}
         <div className="stock-actions-bar">
           <div className="stock-actions-left">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <h3 className="stock-actions-title">
-                Stock & Materials
-              </h3>
-              {canViewUnitPrice && (
-                <span
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'space-between', width: '100%' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <h3 className="stock-actions-title">
+                  Stock & Materials
+                </h3>
+                {canViewUnitPrice && (
+                  <span
+                    style={{
+                      background: '#ecfdf5',
+                      color: '#047857',
+                      border: '1px solid #a7f3d0',
+                      borderRadius: '999px',
+                      padding: '3px 10px',
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      whiteSpace: 'nowrap',
+                    }}
+                    title="Total value of all stock items (Quantity × Unit Price)"
+                  >
+                    All Stock Value: {formattedTotalStockValue}
+                  </span>
+                )}
+              </div>
+              {canDirectSell && (
+                <button
+                  type="button"
+                  className="btn btn-primary stock-action-btn-compact"
+                  onClick={() => setIsDirectSellModalOpen(true)}
+                  title="Direct Sell Stock to Truck Account"
                   style={{
-                    background: '#ecfdf5',
-                    color: '#047857',
-                    border: '1px solid #a7f3d0',
-                    borderRadius: '999px',
-                    padding: '3px 10px',
-                    fontSize: '0.78rem',
+                    background: '#059669',
+                    borderColor: '#059669',
+                    color: '#ffffff',
                     fontWeight: 700,
+                    padding: '0.45rem 0.9rem',
+                    borderRadius: '10px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
                     whiteSpace: 'nowrap',
                   }}
-                  title="Total value of all stock items (Quantity × Unit Price)"
                 >
-                  All Stock Value: {formattedTotalStockValue}
-                </span>
+                  <span>🛒 Direct Sell</span>
+                </button>
               )}
             </div>
 
@@ -844,6 +871,25 @@ export function StockPage({ onBackToHome }) {
           setIsOrderModalOpen(false);
           setOrderingItem(null);
           setBulkOrderData(null);
+        }}
+      />
+
+      {/* Direct Sell Modal (Stock -> Truck Account) */}
+      <StockDirectSellModal
+        isOpen={isDirectSellModalOpen}
+        items={items}
+        canViewUnitPrice={canViewUnitPrice}
+        onClose={() => setIsDirectSellModalOpen(false)}
+        onSuccess={(result) => {
+          const party = result?.truck_account?.party_name || 'Truck Account';
+          const amt = Number(result?.total_amount) || 0;
+          showSnackbar(`Direct sell saved! ₹${amt.toLocaleString('en-IN')} added to ${party}`, 'success');
+          fetchData({ force: true });
+        }}
+        onReturnSuccess={(result) => {
+          const party = result?.party_name || 'Truck Account';
+          showSnackbar(`Sell returned! Stock restored & ${party} entry removed.`, 'success');
+          fetchData({ force: true });
         }}
       />
 

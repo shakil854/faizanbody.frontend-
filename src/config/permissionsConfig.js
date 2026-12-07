@@ -90,6 +90,11 @@ export const APP_MODULES = [
         description: 'Record incoming material shipments (+) and workshop consumption (-)',
       },
       {
+        key: 'stock:direct_sell',
+        label: 'Direct Sell (Stock to Truck Account)',
+        description: 'Sell stock items directly to a Truck Account with rate and auto khata entry',
+      },
+      {
         key: 'stock:transactions',
         label: 'View Audit History',
         description: 'View complete transaction log of material additions & deductions',

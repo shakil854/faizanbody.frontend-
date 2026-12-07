@@ -287,6 +287,42 @@ export const stockService = {
     const response = await axiosInstance.get(ENDPOINTS.STOCK_SUMMARY);
     return response.data;
   },
+
+  async getDirectSellAccounts() {
+    const response = await axiosInstance.get(ENDPOINTS.STOCK_DIRECT_SELL_ACCOUNTS);
+    return response.data;
+  },
+
+  async directSell(payload) {
+    const response = await axiosInstance.post(ENDPOINTS.STOCK_DIRECT_SELL, payload);
+    const data = response.data;
+
+    if (data?.data?.updated_items && Array.isArray(data.data.updated_items) && cachedItems) {
+      const updatedMap = new Map(data.data.updated_items.map((u) => [u.id, u]));
+      cachedItems = cachedItems.map((i) => updatedMap.get(i.id) || i);
+      notifyItemListeners();
+    }
+
+    return data;
+  },
+
+  async getDirectSellHistory() {
+    const response = await axiosInstance.get(ENDPOINTS.STOCK_DIRECT_SELL_HISTORY);
+    return response.data;
+  },
+
+  async returnDirectSell(id) {
+    const response = await axiosInstance.delete(ENDPOINTS.STOCK_DIRECT_SELL_RETURN(id));
+    const data = response.data;
+
+    if (data?.data?.updated_items && Array.isArray(data.data.updated_items) && cachedItems) {
+      const updatedMap = new Map(data.data.updated_items.map((u) => [u.id, u]));
+      cachedItems = cachedItems.map((i) => updatedMap.get(i.id) || i);
+      notifyItemListeners();
+    }
+
+    return data;
+  },
 };
 
 export default stockService;
