@@ -27,6 +27,7 @@ export function StockItemModal({
   onAddCategory,
   isSubmitting,
   defaultCategory = '',
+  canViewUnitPrice = true,
 }) {
   const [formData, setFormData] = useState({
     name: '',
@@ -122,12 +123,17 @@ export function StockItemModal({
     }
 
     try {
-      await onSave({
+      const payload = {
         ...formData,
         quantity: formData.quantity === '' ? 0 : parseFloat(formData.quantity) || 0,
         min_alert_quantity: formData.min_alert_quantity === '' ? 0 : parseFloat(formData.min_alert_quantity) || 0,
-        unit_price: formData.unit_price === '' ? null : parseFloat(formData.unit_price) || null,
-      });
+      };
+      if (canViewUnitPrice) {
+        payload.unit_price = formData.unit_price === '' ? null : parseFloat(formData.unit_price) || null;
+      } else {
+        delete payload.unit_price;
+      }
+      await onSave(payload);
     } catch (err) {
       // error handled by parent snackbar
     }
@@ -333,21 +339,23 @@ export function StockItemModal({
                 </span>
               </div>
 
-              <div className="form-group">
-                <label className="form-label" style={{ fontWeight: 600 }}>
-                  Unit Price ₹ (Optional)
-                </label>
-                <input
-                  type="number"
-                  step="any"
-                  name="unit_price"
-                  className="form-input"
-                  placeholder="e.g. 65 / kg"
-                  value={formData.unit_price}
-                  onChange={handleChange}
-                  disabled={isSubmitting}
-                />
-              </div>
+              {canViewUnitPrice && (
+                <div className="form-group">
+                  <label className="form-label" style={{ fontWeight: 600 }}>
+                    Unit Price ₹ (Optional)
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    name="unit_price"
+                    className="form-input"
+                    placeholder="e.g. 65 / kg"
+                    value={formData.unit_price}
+                    onChange={handleChange}
+                    disabled={isSubmitting}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Location / Rack */}

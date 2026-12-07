@@ -9,6 +9,7 @@ export const StockCategoryCard = React.memo(function StockCategoryCard({
   category,
   items = [],
   canOrder = true,
+  canViewUnitPrice = true,
   onClick,
   onOrderCategory,
 }) {
@@ -56,8 +57,12 @@ export const StockCategoryCard = React.memo(function StockCategoryCard({
           <div className="category-text-meta">
             <h4 className="category-card-name">{category.name}</h4>
             <span className="category-items-count-text">
-              {totalItems} {totalItems === 1 ? 'Item' : 'Items'} •{' '}
-              <strong style={{ color: '#047857' }}>{formattedCategoryValue}</strong>
+              {totalItems} {totalItems === 1 ? 'Item' : 'Items'}
+              {canViewUnitPrice && (
+                <>
+                  {' '}• <strong style={{ color: '#047857' }}>{formattedCategoryValue}</strong>
+                </>
+              )}
             </span>
           </div>
         </div>

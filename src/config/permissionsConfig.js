@@ -77,7 +77,12 @@ export const APP_MODULES = [
       {
         key: 'stock:edit',
         label: 'Edit Material Details',
-        description: 'Modify item name, unit, category, alert thresholds, and rate',
+        description: 'Modify item name, unit, category, and alert thresholds',
+      },
+      {
+        key: 'stock:unit_price',
+        label: 'View & Edit Unit Price (₹)',
+        description: 'View and modify unit price (₹) and total stock value calculations',
       },
       {
         key: 'stock:adjust',

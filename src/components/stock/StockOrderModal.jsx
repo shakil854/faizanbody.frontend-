@@ -17,6 +17,7 @@ export function StockOrderModal({
   item = null,
   items = null,
   categoryName = '',
+  canViewUnitPrice = true,
 }) {
   const isMultiItem = Boolean(items && Array.isArray(items) && items.length > 0);
 
@@ -211,7 +212,7 @@ ${supplierName.trim() ? `🏢 *Supplier:* ${supplierName.trim()}${supplierPhone.
 📦 *Material:* ${item.name}
 📂 *Category:* ${item.category_name || 'Fabrication'}
 🔢 *Order Quantity Required:* *${orderQuantity} ${item.unit}*
-${item.unit_price ? `💰 *Est. Unit Rate:* ₹${item.unit_price}/${item.unit}\n` : ''}
+${canViewUnitPrice && item.unit_price ? `💰 *Est. Unit Rate:* ₹${item.unit_price}/${item.unit}\n` : ''}
 ${orderNotes.trim() ? `📝 *Note:* ${orderNotes.trim()}\n` : (item.notes ? `📝 *Note:* ${item.notes}\n` : '')}
 ━━━━━━━━━━━━━━━━━━━━━━━━
 📍 *Delivery Address:*
@@ -483,7 +484,7 @@ Faizan Body Builders Workshop
               >
                 {item.location && <span>📍 Rack: <strong>{item.location}</strong></span>}
                 <span>⚠️ Min Alert: <strong>{item.min_alert_quantity} {item.unit}</strong></span>
-                {item.unit_price ? <span>💰 Unit Rate: <strong>₹{item.unit_price}/{item.unit}</strong></span> : null}
+                {canViewUnitPrice && item.unit_price ? <span>💰 Unit Rate: <strong>₹{item.unit_price}/{item.unit}</strong></span> : null}
               </div>
 
               {/* Single item order quantity input */}

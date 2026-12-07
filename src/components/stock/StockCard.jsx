@@ -9,6 +9,7 @@ export const StockCard = React.memo(function StockCard({
   canAdjust = true,
   canTransactions = true,
   canOrder = true,
+  canViewUnitPrice = true,
   onEdit,
   onDelete,
   onAdjust,
@@ -126,18 +127,20 @@ export const StockCard = React.memo(function StockCard({
               In Stock
             </span>
           )}
-          {unitPrice > 0 ? (
-            <>
-              <span className="stock-price-tag">₹{unitPrice.toLocaleString('en-IN', { maximumFractionDigits: 2 })}/{item.unit}</span>
-              <span
-                className="stock-price-tag"
-                style={{ background: '#ecfdf5', color: '#047857', borderColor: '#a7f3d0', fontWeight: 700 }}
-              >
-                Value: {formatCurrency(totalValue)}
-              </span>
-            </>
-          ) : (
-            <span className="stock-price-tag" style={{ color: '#94a3b8' }}>Value: ₹0</span>
+          {canViewUnitPrice && (
+            unitPrice > 0 ? (
+              <>
+                <span className="stock-price-tag">₹{unitPrice.toLocaleString('en-IN', { maximumFractionDigits: 2 })}/{item.unit}</span>
+                <span
+                  className="stock-price-tag"
+                  style={{ background: '#ecfdf5', color: '#047857', borderColor: '#a7f3d0', fontWeight: 700 }}
+                >
+                  Value: {formatCurrency(totalValue)}
+                </span>
+              </>
+            ) : (
+              <span className="stock-price-tag" style={{ color: '#94a3b8' }}>Value: ₹0</span>
+            )
           )}
         </div>
       </div>

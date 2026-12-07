@@ -23,6 +23,7 @@ export function StockPage({ onBackToHome }) {
   const canCategory = hasPermission('stock:category');
   const canTransactions = hasPermission('stock:transactions');
   const canOrder = hasPermission('stock:order');
+  const canViewUnitPrice = hasPermission('stock:unit_price');
 
   // State
   const [items, setItems] = useState(() => stockService.getCachedItems());
@@ -366,21 +367,23 @@ export function StockPage({ onBackToHome }) {
               <h3 className="stock-actions-title">
                 Stock & Materials
               </h3>
-              <span
-                style={{
-                  background: '#ecfdf5',
-                  color: '#047857',
-                  border: '1px solid #a7f3d0',
-                  borderRadius: '999px',
-                  padding: '3px 10px',
-                  fontSize: '0.78rem',
-                  fontWeight: 700,
-                  whiteSpace: 'nowrap',
-                }}
-                title="Total value of all stock items (Quantity × Unit Price)"
-              >
-                All Stock Value: {formattedTotalStockValue}
-              </span>
+              {canViewUnitPrice && (
+                <span
+                  style={{
+                    background: '#ecfdf5',
+                    color: '#047857',
+                    border: '1px solid #a7f3d0',
+                    borderRadius: '999px',
+                    padding: '3px 10px',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    whiteSpace: 'nowrap',
+                  }}
+                  title="Total value of all stock items (Quantity × Unit Price)"
+                >
+                  All Stock Value: {formattedTotalStockValue}
+                </span>
+              )}
             </div>
 
             {/* View Mode Switch: Category Cards (Main) vs All Items (List) */}
@@ -615,6 +618,7 @@ export function StockPage({ onBackToHome }) {
                     category={{ id: group.id, name: group.name }}
                     items={group.items}
                     canOrder={canOrder}
+                    canViewUnitPrice={canViewUnitPrice}
                     onClick={(cat) => {
                       setActiveCategoryModal({ name: cat.name });
                     }}
@@ -677,6 +681,7 @@ export function StockPage({ onBackToHome }) {
                     canAdjust={canAdjust}
                     canTransactions={canTransactions}
                     canOrder={canOrder}
+                    canViewUnitPrice={canViewUnitPrice}
                     onEdit={(it) => {
                       setEditingItem(it);
                       setIsItemModalOpen(true);
@@ -727,6 +732,7 @@ export function StockPage({ onBackToHome }) {
         canAdjust={canAdjust}
         canTransactions={canTransactions}
         canOrder={canOrder}
+        canViewUnitPrice={canViewUnitPrice}
         onClose={() => setActiveCategoryModal(null)}
         onOrderCategory={(catName, catItems) => {
           setBulkOrderData({ categoryName: catName, items: catItems });
@@ -765,6 +771,7 @@ export function StockPage({ onBackToHome }) {
         initialData={editingItem}
         categories={categories}
         defaultCategory={defaultCategoryForNewItem}
+        canViewUnitPrice={canViewUnitPrice}
         onClose={() => {
           setIsItemModalOpen(false);
           setEditingItem(null);
@@ -832,6 +839,7 @@ export function StockPage({ onBackToHome }) {
         item={orderingItem}
         items={bulkOrderData?.items || null}
         categoryName={bulkOrderData?.categoryName || ''}
+        canViewUnitPrice={canViewUnitPrice}
         onClose={() => {
           setIsOrderModalOpen(false);
           setOrderingItem(null);

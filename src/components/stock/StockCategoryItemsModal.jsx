@@ -17,6 +17,7 @@ export function StockCategoryItemsModal({
   canAdjust = true,
   canTransactions = true,
   canOrder = true,
+  canViewUnitPrice = true,
   onClose,
   onOrderCategory,
   onEditItem,
@@ -93,20 +94,22 @@ export function StockCategoryItemsModal({
                   {lowCount > 0 && (
                     <span className="cat-chip-low">⚠️ {lowCount} Low</span>
                   )}
-                  <span
-                    className="cat-chip-value"
-                    style={{
-                      background: '#ecfdf5',
-                      color: '#047857',
-                      border: '1px solid #a7f3d0',
-                      borderRadius: '999px',
-                      padding: '2px 8px',
-                      fontSize: '0.72rem',
-                      fontWeight: 700,
-                    }}
-                  >
-                    {formatCurrency(categoryTotalValue)}
-                  </span>
+                  {canViewUnitPrice && (
+                    <span
+                      className="cat-chip-value"
+                      style={{
+                        background: '#ecfdf5',
+                        color: '#047857',
+                        border: '1px solid #a7f3d0',
+                        borderRadius: '999px',
+                        padding: '2px 8px',
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                      }}
+                    >
+                      {formatCurrency(categoryTotalValue)}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -243,23 +246,25 @@ export function StockCategoryItemsModal({
                           <span className="cat-item-qty">{item.quantity}</span>
                           <span className="cat-item-unit">{item.unit}</span>
                         </div>
-                        <span
-                          style={{
-                            fontSize: '0.72rem',
-                            fontWeight: 700,
-                            color: unitPrice > 0 ? '#047857' : '#94a3b8',
-                            background: unitPrice > 0 ? '#ecfdf5' : '#f8fafc',
-                            border: `1px solid ${unitPrice > 0 ? '#a7f3d0' : '#e2e8f0'}`,
-                            borderRadius: '6px',
-                            padding: '1px 6px',
-                            whiteSpace: 'nowrap',
-                          }}
-                          title={unitPrice > 0 ? `₹${unitPrice}/${item.unit} × ${item.quantity}` : 'Unit price not set'}
-                        >
-                          {unitPrice > 0
-                            ? `${formatCurrency(itemValue)} (${formatCurrency(unitPrice)}/${item.unit})`
-                            : 'Value: ₹0'}
-                        </span>
+                        {canViewUnitPrice && (
+                          <span
+                            style={{
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              color: unitPrice > 0 ? '#047857' : '#94a3b8',
+                              background: unitPrice > 0 ? '#ecfdf5' : '#f8fafc',
+                              border: `1px solid ${unitPrice > 0 ? '#a7f3d0' : '#e2e8f0'}`,
+                              borderRadius: '6px',
+                              padding: '1px 6px',
+                              whiteSpace: 'nowrap',
+                            }}
+                            title={unitPrice > 0 ? `₹${unitPrice}/${item.unit} × ${item.quantity}` : 'Unit price not set'}
+                          >
+                            {unitPrice > 0
+                              ? `${formatCurrency(itemValue)} (${formatCurrency(unitPrice)}/${item.unit})`
+                              : 'Value: ₹0'}
+                          </span>
+                        )}
                       </div>
                     </div>
 
