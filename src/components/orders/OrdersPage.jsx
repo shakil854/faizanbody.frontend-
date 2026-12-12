@@ -28,6 +28,7 @@ export function OrdersPage({ onBackToHome }) {
   const [viewingOrder, setViewingOrder] = useState(null);
   const [deletingOrder, setDeletingOrder] = useState(null);
   const [photoModalOrder, setPhotoModalOrder] = useState(null);
+  const [photoModalTab, setPhotoModalTab] = useState('work_progress');
   const [isBadgeSettingsOpen, setIsBadgeSettingsOpen] = useState(false);
   const [isDropdownOptionsOpen, setIsDropdownOptionsOpen] = useState(false);
   const [badgeSettings, setBadgeSettings] = useState(() => getOrderBadgeSettings());
@@ -426,7 +427,10 @@ export function OrdersPage({ onBackToHome }) {
                   }}
                   onViewJobSheet={(ord) => setViewingOrder(ord)}
                   onDelete={(ord) => setDeletingOrder(ord)}
-                  onViewPhotos={(ord) => setPhotoModalOrder(ord)}
+                  onViewPhotos={(ord, tab = 'work_progress') => {
+                    setPhotoModalTab(tab);
+                    setPhotoModalOrder(ord);
+                  }}
                   onOrderUpdated={(updatedOrd) => {
                     setOrders((prev) => prev.map((o) => (o.id === updatedOrd.id ? updatedOrd : o)));
                     if (photoModalOrder?.id === updatedOrd.id) {
@@ -497,6 +501,7 @@ export function OrdersPage({ onBackToHome }) {
         isOpen={!!photoModalOrder}
         onClose={() => setPhotoModalOrder(null)}
         order={photoModalOrder}
+        initialTab={photoModalTab}
         onOrderUpdated={(updatedOrd) => {
           setOrders((prev) => prev.map((o) => (o.id === updatedOrd.id ? updatedOrd : o)));
           setPhotoModalOrder(updatedOrd);

@@ -199,7 +199,7 @@ export const orderService = {
     return response.data;
   },
 
-  async uploadPhotos(id, files) {
+  async uploadPhotos(id, files, photoType = 'work_progress') {
     let rawList = [];
     if (Array.isArray(files)) {
       rawList = files;
@@ -215,6 +215,7 @@ export const orderService = {
     );
 
     const formData = new FormData();
+    formData.append('photoType', photoType === 'reference_design' ? 'reference_design' : 'work_progress');
     compressedList.forEach((file) => formData.append('photos', file));
 
     const response = await axiosInstance.post(`${ENDPOINTS.ORDERS}/${id}/photos`, formData, {
@@ -245,8 +246,10 @@ export const orderService = {
     return response.data;
   },
 
-  async deleteAllPhotos(id) {
-    const response = await axiosInstance.delete(`${ENDPOINTS.ORDERS}/${id}/photos`);
+  async deleteAllPhotos(id, photoType = null) {
+    const response = await axiosInstance.delete(`${ENDPOINTS.ORDERS}/${id}/photos`, {
+      params: photoType ? { photoType } : undefined,
+    });
     const updated = response.data?.data;
 
     if (updated && cachedOrders) {

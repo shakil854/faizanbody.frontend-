@@ -6,11 +6,12 @@ import orderService, { getPhotoFullUrl } from '../../services/orderService';
 import { capturePhotoFromCamera, pickPhotosFromGallery } from '../../utils/nativeCamera';
 import { sharePhoto, sharePhotos } from '../../utils/photoShare';
 
-export function OrderPhotosModal({ isOpen, onClose, order, onOrderUpdated }) {
+export function OrderPhotosModal({ isOpen, onClose, order, initialTab = 'work_progress', onOrderUpdated }) {
   const { hasPermission } = useAuth();
   const canPhotos = hasPermission('orders:photos');
   const canPrint = hasPermission('orders:print');
 
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [activePhotoIndex, setActivePhotoIndex] = useState(null); // For fullscreen preview
@@ -20,10 +21,12 @@ export function OrderPhotosModal({ isOpen, onClose, order, onOrderUpdated }) {
   const [sharingStatusText, setSharingStatusText] = useState('');
   const [zoomScale, setZoomScale] = useState(1);
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
+  const [swipeOffsetX, setSwipeOffsetX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [isPinching, setIsPinching] = useState(false);
   const dragStartRef = useRef({ x: 0, y: 0 });
   const panStartRef = useRef({ x: 0, y: 0 });
+  const swipeStartRef = useRef({ x: 0, y: 0, isSwiping: false });
   const pinchStartDistRef = useRef(0);
   const pinchStartScaleRef = useRef(1);
   const lastTapTimeRef = useRef(0);
@@ -35,26 +38,66 @@ export function OrderPhotosModal({ isOpen, onClose, order, onOrderUpdated }) {
 
   useEffect(() => {
     setSelectedPhotoIds(new Set());
-  }, [order?.id, isOpen]);
+  }, [order?.id, isOpen, activeTab]);
 
-  // Handle ESC key to exit fullscreen photo view
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab(initialTab || 'work_progress');
+      setActivePhotoIndex(null);
+      setZoomScale(1);
+      setPanOffset({ x: 0, y: 0 });
+      setSwipeOffsetX(0);
+    }
+  }, [isOpen, initialTab]);
+
+  const allPhotos = Array.isArray(order?.photos) ? order.photos : [];
+  const workProgressPhotos = allPhotos.filter((p) => !p?.photoType || p.photoType === 'work_progress');
+  const referenceDesignPhotos = allPhotos.filter((p) => p?.photoType === 'reference_design');
+  const activeTabPhotos = activeTab === 'reference_design' ? referenceDesignPhotos : workProgressPhotos;
+  // Latest photos first so newest photo is at the top
+  const sortedPhotos = [...activeTabPhotos].reverse();
+
+  const goToPrevPhoto = (e) => {
+    e?.stopPropagation();
+    if (activePhotoIndex === null || activePhotoIndex <= 0) return;
+    setActivePhotoIndex(activePhotoIndex - 1);
+    setZoomScale(1);
+    setPanOffset({ x: 0, y: 0 });
+    setSwipeOffsetX(0);
+  };
+
+  const goToNextPhoto = (e) => {
+    e?.stopPropagation();
+    if (activePhotoIndex === null || activePhotoIndex >= sortedPhotos.length - 1) return;
+    setActivePhotoIndex(activePhotoIndex + 1);
+    setZoomScale(1);
+    setPanOffset({ x: 0, y: 0 });
+    setSwipeOffsetX(0);
+  };
+
+  // Handle ESC & ArrowLeft/ArrowRight keys in fullscreen photo view
   useEffect(() => {
     if (activePhotoIndex === null) return;
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         handleCloseLightbox();
+      } else if (e.key === 'ArrowLeft') {
+        goToPrevPhoto();
+      } else if (e.key === 'ArrowRight') {
+        goToNextPhoto();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [activePhotoIndex]);
+  }, [activePhotoIndex, sortedPhotos.length]);
 
   const handleCloseLightbox = () => {
     setActivePhotoIndex(null);
     setZoomScale(1);
     setPanOffset({ x: 0, y: 0 });
+    setSwipeOffsetX(0);
   };
 
   const handleResetZoom = () => {
@@ -124,6 +167,8 @@ export function OrderPhotosModal({ isOpen, onClose, order, onOrderUpdated }) {
   const handleTouchStart = (e) => {
     if (e.touches.length === 2) {
       setIsPinching(true);
+      swipeStartRef.current.isSwiping = false;
+      setSwipeOffsetX(0);
       const dist = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
         e.touches[0].clientY - e.touches[1].clientY
@@ -143,6 +188,12 @@ export function OrderPhotosModal({ isOpen, onClose, order, onOrderUpdated }) {
         setIsDragging(true);
         dragStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
         panStartRef.current = { ...panOffset };
+      } else {
+        swipeStartRef.current = {
+          x: e.touches[0].clientX,
+          y: e.touches[0].clientY,
+          isSwiping: true,
+        };
       }
     }
   };
@@ -170,6 +221,15 @@ export function OrderPhotosModal({ isOpen, onClose, order, onOrderUpdated }) {
         x: panStartRef.current.x + dx,
         y: panStartRef.current.y + dy,
       });
+    } else if (e.touches.length === 1 && swipeStartRef.current.isSwiping && zoomScale <= 1) {
+      const dx = e.touches[0].clientX - swipeStartRef.current.x;
+      const dy = e.touches[0].clientY - swipeStartRef.current.y;
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) {
+        e.preventDefault();
+        const atStart = activePhotoIndex === 0 && dx > 0;
+        const atEnd = activePhotoIndex === sortedPhotos.length - 1 && dx < 0;
+        setSwipeOffsetX(atStart || atEnd ? dx * 0.25 : dx);
+      }
     }
   };
 
@@ -179,21 +239,29 @@ export function OrderPhotosModal({ isOpen, onClose, order, onOrderUpdated }) {
     }
     if (e.touches.length === 0) {
       setIsDragging(false);
+      if (swipeStartRef.current.isSwiping && zoomScale <= 1) {
+        if (swipeOffsetX < -50 && activePhotoIndex < sortedPhotos.length - 1) {
+          goToNextPhoto();
+        } else if (swipeOffsetX > 50 && activePhotoIndex > 0) {
+          goToPrevPhoto();
+        } else {
+          setSwipeOffsetX(0);
+        }
+      }
+      swipeStartRef.current.isSwiping = false;
     }
   };
 
   if (!isOpen || !order) return null;
 
-  const photos = Array.isArray(order.photos) ? order.photos : [];
-  // Latest photos first so newest photo is at the top
-  const sortedPhotos = [...photos].reverse();
+  const photos = activeTabPhotos;
 
   const uploadFileList = async (files) => {
     if (!files || files.length === 0) return;
     setIsUploading(true);
     setUploadError('');
     try {
-      const res = await orderService.uploadPhotos(order.id, files);
+      const res = await orderService.uploadPhotos(order.id, files, activeTab);
       if (res?.data && onOrderUpdated) {
         onOrderUpdated(res.data);
       }
@@ -257,9 +325,10 @@ export function OrderPhotosModal({ isOpen, onClose, order, onOrderUpdated }) {
 
   const handleDeleteAllPhotos = async () => {
     if (!photos || photos.length === 0) return;
+    const tabLabel = activeTab === 'reference_design' ? 'કેવું કરવાનું છે (Design)' : 'કામ કેટલું થયું (Work Done)';
     if (
       !window.confirm(
-        `Are you sure you want to delete all ${photos.length} photos of this order? (क्या आप इस आर्डर की सभी ${photos.length} फोटो हटाना चाहते हैं?)`
+        `Are you sure you want to delete all ${photos.length} "${tabLabel}" photos?`
       )
     ) {
       return;
@@ -267,7 +336,7 @@ export function OrderPhotosModal({ isOpen, onClose, order, onOrderUpdated }) {
 
     setIsDeletingAll(true);
     try {
-      const res = await orderService.deleteAllPhotos(order.id);
+      const res = await orderService.deleteAllPhotos(order.id, activeTab);
       if (res?.data && onOrderUpdated) {
         onOrderUpdated(res.data);
       }
@@ -370,7 +439,7 @@ export function OrderPhotosModal({ isOpen, onClose, order, onOrderUpdated }) {
                 <circle cx="8.5" cy="8.5" r="1.5" />
                 <polyline points="21 15 16 10 5 21" />
               </svg>
-              <span>Work Photos ({photos.length})</span>
+              <span>Work Photos ({allPhotos.length})</span>
             </div>
             <h3
               className="photos-order-title"
@@ -392,6 +461,32 @@ export function OrderPhotosModal({ isOpen, onClose, order, onOrderUpdated }) {
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
+          </button>
+        </div>
+
+        {/* 2 Photo Type Tabs */}
+        <div className="order-photos-tabs">
+          <button
+            type="button"
+            className={`order-photos-tab-btn ${activeTab === 'work_progress' ? 'active' : ''}`}
+            onClick={() => {
+              setActiveTab('work_progress');
+              setActivePhotoIndex(null);
+            }}
+          >
+            <span>કામ કેટલું થયું (Work Done)</span>
+            <span className="tab-count-pill">{workProgressPhotos.length}</span>
+          </button>
+          <button
+            type="button"
+            className={`order-photos-tab-btn ${activeTab === 'reference_design' ? 'active' : ''}`}
+            onClick={() => {
+              setActiveTab('reference_design');
+              setActivePhotoIndex(null);
+            }}
+          >
+            <span>કેવું કરવાનું છે (Design)</span>
+            <span className="tab-count-pill">{referenceDesignPhotos.length}</span>
           </button>
         </div>
 
@@ -836,13 +931,41 @@ export function OrderPhotosModal({ isOpen, onClose, order, onOrderUpdated }) {
                   alt={sortedPhotos[activePhotoIndex].originalName || 'Work photo full'}
                   className="lightbox-full-img"
                   style={{
-                    transform: `translate3d(${panOffset.x}px, ${panOffset.y}px, 0) scale(${zoomScale})`,
-                    transition: isDragging || isPinching ? 'none' : 'transform 0.2s ease-out',
+                    transform: `translate3d(${zoomScale > 1 ? panOffset.x : swipeOffsetX}px, ${zoomScale > 1 ? panOffset.y : 0}px, 0) scale(${zoomScale})`,
+                    transition: isDragging || isPinching || swipeOffsetX !== 0 ? 'none' : 'transform 0.2s ease-out',
                     userSelect: 'none',
                     WebkitUserDrag: 'none',
                   }}
                   draggable={false}
                 />
+
+                {zoomScale <= 1 && sortedPhotos.length > 1 && activePhotoIndex > 0 && (
+                  <button
+                    type="button"
+                    className="lightbox-nav-btn lightbox-nav-prev"
+                    onClick={goToPrevPhoto}
+                    title="Previous Photo"
+                    aria-label="Previous photo"
+                  >
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="15 18 9 12 15 6" />
+                    </svg>
+                  </button>
+                )}
+
+                {zoomScale <= 1 && sortedPhotos.length > 1 && activePhotoIndex < sortedPhotos.length - 1 && (
+                  <button
+                    type="button"
+                    className="lightbox-nav-btn lightbox-nav-next"
+                    onClick={goToNextPhoto}
+                    title="Next Photo"
+                    aria-label="Next photo"
+                  >
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </button>
+                )}
               </div>
 
               {/* Bottom Caption Pill */}

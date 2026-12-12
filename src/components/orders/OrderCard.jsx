@@ -24,23 +24,25 @@ export const OrderCard = React.memo(function OrderCard({
   const isCompleted = order.status === 'Completed' || (total > 0 && done === total);
   const isInProgress = !isCompleted && order.status !== 'Incoming' && order.status !== 'Cancelled';
   const hasShadeNo = Boolean(order.shade_no && String(order.shade_no).trim());
-  const [isUploading, setIsUploading] = useState(false);
-  const [isSharingPhoto, setIsSharingPhoto] = useState(false);
+  const [uploadingType, setUploadingType] = useState(null);
+  const [sharingPhotoType, setSharingPhotoType] = useState(null);
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
+  const uploadTargetTypeRef = useRef('work_progress');
 
-  const photos = Array.isArray(order.photos) ? order.photos : [];
-  const latestPhoto = photos.length > 0 ? photos[photos.length - 1] : null;
+  const allPhotos = Array.isArray(order.photos) ? order.photos : [];
+  const workProgressPhotos = allPhotos.filter((p) => !p?.photoType || p.photoType === 'work_progress');
+  const referenceDesignPhotos = allPhotos.filter((p) => p?.photoType === 'reference_design');
 
-  const handleShareLatestPhoto = async (e) => {
+  const handleShareLatestPhoto = async (e, photo, type) => {
     e?.stopPropagation();
-    if (!latestPhoto) return;
+    if (!photo) return;
     try {
-      setIsSharingPhoto(true);
-      const url = getPhotoFullUrl(latestPhoto.url);
+      setSharingPhotoType(type);
+      const url = getPhotoFullUrl(photo.url);
       await sharePhoto({
         photoUrl: url,
-        photo: latestPhoto,
+        photo,
         truckNo: order.truck_chassis_no,
         shadeNo: order.shade_no,
         ownerName: order.owner_name,
@@ -48,7 +50,7 @@ export const OrderCard = React.memo(function OrderCard({
     } catch (err) {
       console.error('Error sharing photo:', err);
     } finally {
-      setIsSharingPhoto(false);
+      setSharingPhotoType(null);
     }
   };
 
@@ -84,8 +86,6 @@ export const OrderCard = React.memo(function OrderCard({
     }
     return '';
   };
-
-  const latestPhotoDate = formatPhotoDate(latestPhoto);
 
   const cleanPhone = order.mobile_number ? String(order.mobile_number).replace(/[^0-9]/g, '') : '';
   const waPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
@@ -129,51 +129,70 @@ export const OrderCard = React.memo(function OrderCard({
     return 'WO';
   };
 
-  const uploadFileList = async (files) => {
+  const uploadFileList = async (files, photoType = uploadTargetTypeRef.current) => {
     if (!files || files.length === 0) return;
-    setIsUploading(true);
+    setUploadingType(photoType);
     try {
-      const res = await orderService.uploadPhotos(order.id, files);
+      const res = await orderService.uploadPhotos(order.id, files, photoType);
       if (res?.data && onOrderUpdated) {
         onOrderUpdated(res.data);
       }
     } catch (err) {
       alert(err.response?.data?.message || 'Photo upload failed');
     } finally {
-      setIsUploading(false);
+      setUploadingType(null);
     }
   };
 
   const handleQuickUpload = async (e) => {
     const files = e.target.files;
-    await uploadFileList(files);
+    await uploadFileList(files, uploadTargetTypeRef.current);
     if (fileInputRef.current) fileInputRef.current.value = '';
     if (cameraInputRef.current) cameraInputRef.current.value = '';
   };
 
-  const handleCameraTrigger = async (e) => {
+  const handleCameraTrigger = async (e, photoType = 'work_progress') => {
     e.stopPropagation();
+    uploadTargetTypeRef.current = photoType;
     try {
       const files = await capturePhotoFromCamera();
       if (files && files.length > 0) {
-        await uploadFileList(files);
+        await uploadFileList(files, photoType);
       }
     } catch {
       cameraInputRef.current?.click();
     }
   };
 
-  const handleGalleryTrigger = async (e) => {
+  const handleGalleryTrigger = async (e, photoType = 'work_progress') => {
     e.stopPropagation();
+    uploadTargetTypeRef.current = photoType;
     try {
       const files = await pickPhotosFromGallery();
       if (files && files.length > 0) {
-        await uploadFileList(files);
+        await uploadFileList(files, photoType);
       }
     } catch {
       fileInputRef.current?.click();
     }
   };
+
+  const photoSlots = [
+    {
+      type: 'work_progress',
+      title: 'કામ કેટલું થયું',
+      subtitle: 'Work Done',
+      slotPhotos: workProgressPhotos,
+      badgeClass: 'slot-badge-progress',
+    },
+    {
+      type: 'reference_design',
+      title: 'કેવું કરવાનું છે',
+      subtitle: 'Work Design',
+      slotPhotos: referenceDesignPhotos,
+      badgeClass: 'slot-badge-design',
+    },
+  ];
 
   return (
     <div
@@ -435,219 +454,188 @@ export const OrderCard = React.memo(function OrderCard({
         </div>
       )}
 
-      {/* Work Photos Section (Cloudflare R2 Integration) */}
+      {/* Work Photos Section (2 Types: Work Ketlu Thayu & Kevu Karvanu Che) */}
       <div className="order-card-photos-container" onClick={(e) => e.stopPropagation()}>
-        {photos.length > 0 && latestPhoto ? (
-          <div className="order-card-photo-box">
-            {/* Latest Photo Preview Thumbnail */}
-            <div
-              className="order-card-latest-photo"
-              onClick={() => onViewPhotos && onViewPhotos(order)}
-              title="Click to view all photos"
-              style={{
-                height: '180px',
-                maxHeight: '180px',
-                width: '100%',
-                position: 'relative',
-                borderRadius: '12px',
-                overflow: 'hidden',
-                backgroundColor: '#0f172a',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <img
-                src={getPhotoFullUrl(latestPhoto.url)}
-                alt="Latest Work Progress"
-                className="latest-photo-img"
-                loading="lazy"
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  display: 'block',
-                }}
-              />
-              {isUploading && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    backgroundColor: 'rgba(15, 23, 42, 0.75)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '8px',
-                    color: '#ffffff',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    zIndex: 10,
-                    backdropFilter: 'blur(2px)',
-                  }}
-                >
-                  <span className="mini-card-spinner" style={{ width: '22px', height: '22px', borderWidth: '3px' }}></span>
-                  <span>Uploading photo... (फोटो अपलोड हो रही है)</span>
+        <div className="order-card-photos-grid">
+          {photoSlots.map(({ type, title, subtitle, slotPhotos, badgeClass }) => {
+            const latestSlotPhoto = slotPhotos.length > 0 ? slotPhotos[slotPhotos.length - 1] : null;
+            const latestSlotDate = formatPhotoDate(latestSlotPhoto);
+            const isSlotUploading = uploadingType === type;
+            const isSlotSharing = sharingPhotoType === type;
+
+            return (
+              <div key={type} className="order-card-photo-slot">
+                <div className={`photo-slot-header ${badgeClass}`}>
+                  <span className="photo-slot-title">{title}</span>
+                  <span className="photo-slot-subtitle">{subtitle}</span>
                 </div>
-              )}
-              <div
-                className="latest-photo-badge"
-                title={latestPhotoDate ? `Latest photo: ${latestPhotoDate}` : 'Latest Photo'}
-              >
-                <span className="live-dot"></span>
-                <span>{latestPhotoDate || 'Latest Photo'}</span>
-              </div>
-              <div className="photo-count-pill">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                  <circle cx="8.5" cy="8.5" r="1.5" />
-                  <polyline points="21 15 16 10 5 21" />
-                </svg>
-                <span>{photos.length}</span>
-              </div>
 
-              {/* Quick WhatsApp / Share button over photo */}
-              <button
-                type="button"
-                className="latest-photo-share-badge"
-                onClick={handleShareLatestPhoto}
-                disabled={isSharingPhoto}
-                title="फोटो WhatsApp पर भेजें"
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
-                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-                </svg>
-                <span>{isSharingPhoto ? '...' : 'Share'}</span>
-              </button>
-            </div>
+                {slotPhotos.length > 0 && latestSlotPhoto ? (
+                  <div className="order-card-photo-box">
+                    {/* Latest Photo Preview Thumbnail */}
+                    <div
+                      className="order-card-latest-photo order-card-slot-thumb"
+                      onClick={() => onViewPhotos && onViewPhotos(order, type)}
+                      title={`Click to view all ${title} photos`}
+                    >
+                      <img
+                        src={getPhotoFullUrl(latestSlotPhoto.url)}
+                        alt={title}
+                        className="latest-photo-img"
+                        loading="lazy"
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          display: 'block',
+                        }}
+                      />
+                      {isSlotUploading && (
+                        <div className="slot-uploading-overlay">
+                          <span className="mini-card-spinner" style={{ width: '20px', height: '20px', borderWidth: '3px' }}></span>
+                          <span>Uploading...</span>
+                        </div>
+                      )}
+                      <div
+                        className="latest-photo-badge"
+                        title={latestSlotDate ? `Latest photo: ${latestSlotDate}` : 'Latest Photo'}
+                      >
+                        <span className="live-dot"></span>
+                        <span>{latestSlotDate || 'Latest'}</span>
+                      </div>
+                      <div className="photo-count-pill">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                          <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                          <circle cx="8.5" cy="8.5" r="1.5" />
+                          <polyline points="21 15 16 10 5 21" />
+                        </svg>
+                        <span>{slotPhotos.length}</span>
+                      </div>
+                    </div>
 
-            {/* Bottom Actions: View More, Share, Camera & Quick Upload */}
-            <div className="order-card-photo-actions">
-              <button
-                type="button"
-                className="btn-card-view-more"
-                onClick={() => onViewPhotos && onViewPhotos(order)}
-                title="View all photos in gallery"
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8z" />
-                  <circle cx="12" cy="12" r="3" />
-                </svg>
-                <span>View ({photos.length})</span>
-              </button>
-
-              {canPhotos && (
-                <button
-                  type="button"
-                  className="btn-card-share-photo"
-                  onClick={handleShareLatestPhoto}
-                  disabled={isSharingPhoto}
-                  title="फोटो WhatsApp पर भेजें"
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
-                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-                  </svg>
-                  <span>{isSharingPhoto ? '...' : 'Share'}</span>
-                </button>
-              )}
-
-              {canPhotos && (
-                <>
-                  <button
-                    type="button"
-                    className="btn-card-camera"
-                    onClick={handleCameraTrigger}
-                    disabled={isUploading}
-                    title="Click photo from mobile camera"
-                  >
-                    {isUploading ? (
-                      <>
-                        <span className="mini-card-spinner"></span>
-                        <span>Saving...</span>
-                      </>
-                    ) : (
-                      <>
+                    {/* Slot Actions: View, Share, Camera, Upload */}
+                    <div className="order-card-photo-actions order-card-slot-actions">
+                      <button
+                        type="button"
+                        className="btn-card-view-more"
+                        onClick={() => onViewPhotos && onViewPhotos(order, type)}
+                        title={`View ${title} photos`}
+                      >
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                          <circle cx="12" cy="13" r="4" />
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8z" />
+                          <circle cx="12" cy="12" r="3" />
                         </svg>
-                        <span>Camera</span>
-                      </>
-                    )}
-                  </button>
+                        <span>View ({slotPhotos.length})</span>
+                      </button>
 
-                  <button
-                    type="button"
-                    className="btn-card-quick-upload"
-                    onClick={handleGalleryTrigger}
-                    disabled={isUploading}
-                    title="Upload more photos from gallery"
-                  >
-                    {isUploading ? (
-                      <span className="mini-card-spinner"></span>
+                      {canPhotos && (
+                        <button
+                          type="button"
+                          className="btn-card-share-photo"
+                          onClick={(e) => handleShareLatestPhoto(e, latestSlotPhoto, type)}
+                          disabled={isSlotSharing}
+                          title="फोटो WhatsApp पर भेजें"
+                        >
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
+                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                          </svg>
+                          <span>{isSlotSharing ? '...' : 'Share'}</span>
+                        </button>
+                      )}
+
+                      {canPhotos && (
+                        <>
+                          <button
+                            type="button"
+                            className="btn-card-camera"
+                            onClick={(e) => handleCameraTrigger(e, type)}
+                            disabled={isSlotUploading}
+                            title={`Click ${title} photo from camera`}
+                          >
+                            {isSlotUploading ? (
+                              <span className="mini-card-spinner"></span>
+                            ) : (
+                              <>
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                                  <circle cx="12" cy="13" r="4" />
+                                </svg>
+                                <span>Camera</span>
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            className="btn-card-quick-upload"
+                            onClick={(e) => handleGalleryTrigger(e, type)}
+                            disabled={isSlotUploading}
+                            title={`Upload ${title} photos from gallery`}
+                          >
+                            {isSlotUploading ? (
+                              <span className="mini-card-spinner"></span>
+                            ) : (
+                              <>
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                  <line x1="12" y1="5" x2="12" y2="19" />
+                                  <line x1="5" y1="12" x2="19" y2="12" />
+                                </svg>
+                                <span>Upload</span>
+                              </>
+                            )}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ) : canPhotos ? (
+                  <div className="order-card-empty-photo-box">
+                    {isSlotUploading ? (
+                      <div className="card-uploading-state">
+                        <span className="mini-card-spinner"></span>
+                        <span>Uploading...</span>
+                      </div>
                     ) : (
-                      <>
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                          <line x1="12" y1="5" x2="12" y2="19" />
-                          <line x1="5" y1="12" x2="19" y2="12" />
-                        </svg>
-                        <span>Upload</span>
-                      </>
-                    )}
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        ) : canPhotos ? (
-          /* Empty Photos: Camera & Upload Triggers */
-          <div className="order-card-empty-photo-box" onClick={(e) => e.stopPropagation()}>
-            {isUploading ? (
-              <div className="card-uploading-state">
-                <span className="mini-card-spinner"></span>
-                <span>Uploading photo to cloud...</span>
-              </div>
-            ) : (
-              <div className="card-photo-cta-wrapper">
-                <div className="card-photo-cta-header">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2.2">
-                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                    <circle cx="12" cy="13" r="4" />
-                  </svg>
-                  <span>Work Progress Photos (फोटो)</span>
-                </div>
-                <div className="card-empty-photo-actions">
-                  <button
-                    type="button"
-                    className="btn-empty-camera"
-                    onClick={handleCameraTrigger}
-                    title="Open Camera to Click Photo"
-                  >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                      <circle cx="12" cy="13" r="4" />
-                    </svg>
-                    <span>Camera</span>
-                  </button>
+                      <div className="card-photo-cta-wrapper card-photo-cta-compact">
+                        <div className="card-empty-photo-actions">
+                          <button
+                            type="button"
+                            className="btn-empty-camera"
+                            onClick={(e) => handleCameraTrigger(e, type)}
+                            title={`Open Camera for ${title}`}
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                              <circle cx="12" cy="13" r="4" />
+                            </svg>
+                            <span>Camera</span>
+                          </button>
 
-                  <button
-                    type="button"
-                    className="btn-empty-upload"
-                    onClick={handleGalleryTrigger}
-                    title="Upload from Gallery"
-                  >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6">
-                      <line x1="12" y1="5" x2="12" y2="19" />
-                      <line x1="5" y1="12" x2="19" y2="12" />
-                    </svg>
-                    <span>Upload</span>
-                  </button>
-                </div>
+                          <button
+                            type="button"
+                            className="btn-empty-upload"
+                            onClick={(e) => handleGalleryTrigger(e, type)}
+                            title={`Upload ${title} from Gallery`}
+                          >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6">
+                              <line x1="12" y1="5" x2="12" y2="19" />
+                              <line x1="5" y1="12" x2="19" y2="12" />
+                            </svg>
+                            <span>Upload</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="order-card-empty-readonly">
+                    <span>No photos</span>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        ) : null}
+            );
+          })}
+        </div>
       </div>
     </div>
   );
