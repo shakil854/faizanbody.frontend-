@@ -104,6 +104,7 @@ export function RojmedPage({ onBackToHome }) {
   const { hasPermission } = useAuth();
   const canCreate = hasPermission('rojmed:create');
   const canEdit = hasPermission('rojmed:edit');
+  const canSetOpening = hasPermission('rojmed:opening');
   const canDelete = hasPermission('rojmed:delete');
   const canPrint = hasPermission('rojmed:print');
 
@@ -490,6 +491,7 @@ export function RojmedPage({ onBackToHome }) {
   };
 
   const openOpeningSilakModal = () => {
+    if (!canSetOpening) return;
     setOpeningInput(String(sheet.opening_silak ?? 0));
     setOpeningNotesInput(sheet.opening_notes || '');
     setShowOpeningModal(true);
@@ -817,7 +819,7 @@ export function RojmedPage({ onBackToHome }) {
               <div className="rojmed-kpi-card kpi-opening">
                 <div className="rojmed-kpi-top">
                   <span className="rojmed-kpi-lbl">ઓપનિંગ સિલક (Opening)</span>
-                  {(canCreate || canEdit) && (
+                  {canSetOpening && (
                     <button
                       type="button"
                       className="rojmed-opening-edit-btn"
@@ -1002,7 +1004,7 @@ export function RojmedPage({ onBackToHome }) {
                                 {formatRupee(sheet.opening_silak)}
                               </td>
                               <td style={{ textAlign: 'center' }}>
-                                {(canCreate || canEdit) && (
+                                {canSetOpening && (
                                   <button
                                     type="button"
                                     style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.85rem' }}

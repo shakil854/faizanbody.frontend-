@@ -296,13 +296,18 @@ export const APP_MODULES = [
       },
       {
         key: 'rojmed:create',
-        label: 'Add Rojmed Entries & Set Opening',
-        description: 'Add daily Aavak/Javak entries and set initial opening Silak',
+        label: 'Add Rojmed Entries',
+        description: 'Add daily Aavak/Javak entries to Daily Rojmed',
       },
       {
         key: 'rojmed:edit',
-        label: 'Edit Rojmed Entries & Opening',
-        description: 'Modify existing Rojmed entries and adjust opening Silak',
+        label: 'Edit Rojmed Entries',
+        description: 'Modify existing Rojmed entries',
+      },
+      {
+        key: 'rojmed:opening',
+        label: 'Set Opening Silak (ઓપનિંગ સિલક)',
+        description: 'Set, adjust, or revert daily Opening Silak (opening balance)',
       },
       {
         key: 'rojmed:delete',
