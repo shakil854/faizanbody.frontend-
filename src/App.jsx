@@ -12,6 +12,7 @@ import { UsersPage } from './components/users/UsersPage';
 import { TruckAccountPage } from './components/truckAccount/TruckAccountPage';
 import { VyapariPage } from './components/vyapari/VyapariPage';
 import { RojmedPage } from './components/rojmed/RojmedPage';
+import { NotesPage } from './components/notes/NotesPage';
 import { WorkerFormModal } from './components/workers/WorkerFormModal';
 import { BackupPage } from './components/backup/BackupPage';
 import { DeleteRequestsPage } from './components/deleteRequests/DeleteRequestsPage';
@@ -42,6 +43,7 @@ export function App() {
     if (hash === '#truck_accounts' || hash === '#truck-accounts') return 'truck_accounts';
     if (hash === '#vyapari' || hash === '#vyapari_accounts' || hash === '#vyapari-accounts') return 'vyapari';
     if (hash === '#rojmed') return 'rojmed';
+    if (hash === '#notes') return 'notes';
     if (hash === '#users') return 'users';
     if (hash === '#backup') return 'backup';
     if (hash === '#delete_requests' || hash === '#delete-requests') return 'delete_requests';
@@ -500,6 +502,12 @@ export function App() {
 
         {currentPage === 'rojmed' && canAccessModule('rojmed') && (
           <RojmedPage
+            onBackToHome={() => navigateTo('home')}
+          />
+        )}
+
+        {currentPage === 'notes' && canAccessModule('notes') && (
+          <NotesPage
             onBackToHome={() => navigateTo('home')}
           />
         )}

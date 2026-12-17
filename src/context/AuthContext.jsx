@@ -117,6 +117,9 @@ export function AuthProvider({ children }) {
     if (moduleId === 'rojmed') {
       return hasPermission('rojmed:view');
     }
+    if (moduleId === 'notes') {
+      return hasPermission('notes:view');
+    }
 
     return false;
   }, [isAuthenticated, isAdmin, hasPermission]);

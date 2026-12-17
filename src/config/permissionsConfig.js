@@ -321,6 +321,35 @@ export const APP_MODULES = [
       },
     ],
   },
+  {
+    id: 'notes',
+    name: 'Notes & Reminders',
+    description: 'Write, save, pin, and manage general workshop notes',
+    icon: 'notes',
+    color: '#ca8a04',
+    permissions: [
+      {
+        key: 'notes:view',
+        label: 'View Notes',
+        description: 'View saved workshop notes and pinned reminders',
+      },
+      {
+        key: 'notes:create',
+        label: 'Create Notes',
+        description: 'Write and save new notes',
+      },
+      {
+        key: 'notes:edit',
+        label: 'Edit & Pin Notes',
+        description: 'Modify existing notes, change color tags, and pin/unpin notes',
+      },
+      {
+        key: 'notes:delete',
+        label: 'Delete Notes',
+        description: 'Permanently delete saved notes',
+      },
+    ],
+  },
 ];
 
 /**

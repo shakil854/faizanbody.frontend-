@@ -74,6 +74,8 @@ export const ENDPOINTS = {
   DELETE_REQUEST_PENDING_KEYS: '/delete-requests/pending-keys',
   DELETE_REQUEST_APPROVE: (id) => `/delete-requests/${id}/approve`,
   DELETE_REQUEST_REJECT: (id) => `/delete-requests/${id}/reject`,
+  NOTES: '/notes',
+  NOTE_DETAIL: (id) => `/notes/${id}`,
   AUTH: {
     LOGIN: '/auth/login',
     VERIFY_LOGIN_OTP: '/auth/verify-login-otp',

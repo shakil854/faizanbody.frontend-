@@ -473,6 +473,29 @@ export function HomePage({ onNavigate, onQuickAddWorker, onOpenBackup }) {
             </div>
           )}
 
+          {/* Notes & Reminders Tile */}
+          {canAccessModule('notes') && (
+            <div
+              className="compact-tile tile-theme-notes"
+              onClick={() => onNavigate('notes')}
+              role="button"
+              tabIndex={0}
+              style={{
+                borderLeft: '4px solid #ca8a04',
+                alignItems: 'center',
+                justifyContent: 'center',
+                textAlign: 'center',
+                padding: '1rem 0.75rem',
+                gap: '0.55rem',
+              }}
+            >
+              <div className="compact-icon-wrapper" style={{ background: 'linear-gradient(135deg, #ca8a04, #a16207)' }}>
+                <span style={{ fontSize: '1.25rem' }}>📝</span>
+              </div>
+              <h3 className="compact-module-heading" style={{ margin: 0 }}>Notes</h3>
+            </div>
+          )}
+
           {/* User Access & Security Tile (Admin Only) */}
           {isAdmin && (
             <div
