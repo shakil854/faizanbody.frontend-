@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { truckAccountService } from '../../services/truckAccountService';
 import { sharePdfFile, downloadPdfFile } from '../../utils/pdfGenerator';
 import { DeleteActionButton } from '../common/DeleteActionButton';
+import { useAuth } from '../../context/AuthContext';
 
 /**
  * Authentic Five Star 2-Column Truck Account Ledger Sheet (ગાડી વાળા નું ખાતાવહી)
@@ -21,6 +22,8 @@ export function TruckAccountModal({
   canManage = true,
   canPrint = true,
 }) {
+  const { hasPermission } = useAuth();
+  const canModifyKhataEntry = hasPermission('truck_accounts:khata_delete');
   const [loading, setLoading] = useState(true);
   const [account, setAccount] = useState(initialAccount);
   const [entries, setEntries] = useState([]);
@@ -1072,14 +1075,16 @@ export function TruckAccountModal({
                             </td>
                             {canManage && (
                               <td style={{ textAlign: 'center' }}>
-                                <button
-                                  type="button"
-                                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', fontSize: '0.85rem' }}
-                                  onClick={() => handleEditEntry(row)}
-                                  title="Edit Entry"
-                                >
-                                  ✏️
-                                </button>
+                                {canModifyKhataEntry && (
+                                  <button
+                                    type="button"
+                                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', fontSize: '0.85rem' }}
+                                    onClick={() => handleEditEntry(row)}
+                                    title="Edit Entry"
+                                  >
+                                    ✏️
+                                  </button>
+                                )}
                                 <DeleteActionButton
                                   permission="truck_accounts:khata_delete"
                                   module="truck_account_entry"
@@ -1168,14 +1173,16 @@ export function TruckAccountModal({
                             </td>
                             {canManage && (
                               <td style={{ textAlign: 'center' }}>
-                                <button
-                                  type="button"
-                                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', fontSize: '0.85rem' }}
-                                  onClick={() => handleEditEntry(row)}
-                                  title="Edit Entry"
-                                >
-                                  ✏️
-                                </button>
+                                {canModifyKhataEntry && (
+                                  <button
+                                    type="button"
+                                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', fontSize: '0.85rem' }}
+                                    onClick={() => handleEditEntry(row)}
+                                    title="Edit Entry"
+                                  >
+                                    ✏️
+                                  </button>
+                                )}
                                 <DeleteActionButton
                                   permission="truck_accounts:khata_delete"
                                   module="truck_account_entry"

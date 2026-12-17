@@ -3,6 +3,7 @@ import { vyapariService } from '../../services/vyapariService';
 import { stockService } from '../../services/stockService';
 import { sharePdfFile, downloadPdfFile } from '../../utils/pdfGenerator';
 import { DeleteActionButton } from '../common/DeleteActionButton';
+import { useAuth } from '../../context/AuthContext';
 
 /**
  * Authentic Five Star 2-Column Vyapari Account Ledger Sheet (ગાડી વાળા નું ખાતાવહી)
@@ -22,6 +23,8 @@ export function VyapariModal({
   canManage = true,
   canPrint = true,
 }) {
+  const { hasPermission } = useAuth();
+  const canModifyKhataEntry = hasPermission('vyapari:khata_delete');
   const [loading, setLoading] = useState(true);
   const [account, setAccount] = useState(initialAccount);
   const [entries, setEntries] = useState([]);
@@ -1219,14 +1222,16 @@ export function VyapariModal({
                             </td>
                             {canManage && (
                               <td style={{ textAlign: 'center' }}>
-                                <button
-                                  type="button"
-                                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', fontSize: '0.85rem' }}
-                                  onClick={() => handleEditEntry(row)}
-                                  title="Edit Entry"
-                                >
-                                  ✏️
-                                </button>
+                                {canModifyKhataEntry && (
+                                  <button
+                                    type="button"
+                                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', fontSize: '0.85rem' }}
+                                    onClick={() => handleEditEntry(row)}
+                                    title="Edit Entry"
+                                  >
+                                    ✏️
+                                  </button>
+                                )}
                                 <DeleteActionButton
                                   permission="vyapari:khata_delete"
                                   module="vyapari_entry"
@@ -1331,14 +1336,16 @@ export function VyapariModal({
                             </td>
                             {canManage && (
                               <td style={{ textAlign: 'center' }}>
-                                <button
-                                  type="button"
-                                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', fontSize: '0.85rem' }}
-                                  onClick={() => handleEditEntry(row)}
-                                  title="Edit Entry"
-                                >
-                                  ✏️
-                                </button>
+                                {canModifyKhataEntry && (
+                                  <button
+                                    type="button"
+                                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', fontSize: '0.85rem' }}
+                                    onClick={() => handleEditEntry(row)}
+                                    title="Edit Entry"
+                                  >
+                                    ✏️
+                                  </button>
+                                )}
                                 <DeleteActionButton
                                   permission="vyapari:khata_delete"
                                   module="vyapari_entry"
