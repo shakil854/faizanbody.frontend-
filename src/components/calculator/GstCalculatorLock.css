@@ -12,13 +12,16 @@
 
 .gst-calc-card {
   width: 100%;
-  max-width: 390px;
+  max-width: 480px;
   background: #111827;
   border: 1px solid #1f2937;
-  border-radius: 24px;
-  padding: 1.15rem;
+  border-radius: 28px;
+  padding: 1.5rem;
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
   color: #f9fafb;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
 }
 
 .gst-calc-header {
@@ -92,7 +95,7 @@
 }
 
 .gst-calc-value {
-  font-size: 2.25rem;
+  font-size: 2.65rem;
   font-weight: 700;
   color: #ffffff;
   overflow: hidden;
@@ -138,10 +141,10 @@
   border: 1px solid #1d4ed8;
   background: rgba(37, 99, 235, 0.16);
   color: #93c5fd;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
   font-weight: 700;
-  padding: 0.55rem 0.2rem;
-  border-radius: 10px;
+  padding: 0.68rem 0.25rem;
+  border-radius: 12px;
   cursor: pointer;
   transition: transform 0.1s ease, background 0.15s ease;
 }
@@ -164,9 +167,9 @@
 
 .calc-key {
   border: none;
-  border-radius: 14px;
-  height: 56px;
-  font-size: 1.25rem;
+  border-radius: 16px;
+  height: 66px;
+  font-size: 1.4rem;
   font-weight: 600;
   background: #1f2937;
   color: #f9fafb;
@@ -207,5 +210,66 @@
 
 .calc-key.key-eq:hover {
   background: #1d4ed8;
+}
+
+/* Mobile & Tablet: Full-screen Calculator */
+@media (max-width: 1023px) {
+  .gst-calc-page {
+    padding: 0;
+    align-items: stretch;
+    justify-content: stretch;
+  }
+
+  .gst-calc-card {
+    max-width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+    padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .gst-calc-display {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 120px;
+  }
+
+  .gst-calc-value {
+    font-size: 2.85rem;
+  }
+
+  .gst-keypad {
+    gap: 0.65rem;
+  }
+
+  .calc-key {
+    height: 64px;
+    font-size: 1.38rem;
+  }
+}
+
+/* Tablet Portrait/Landscape: Extra roomy keys */
+@media (min-width: 600px) and (max-width: 1023px) {
+  .gst-calc-card {
+    padding: max(1.5rem, env(safe-area-inset-top)) 1.75rem max(1.5rem, env(safe-area-inset-bottom));
+  }
+
+  .gst-calc-value {
+    font-size: 3.4rem;
+  }
+
+  .gst-rate-btn {
+    padding: 0.85rem 0.4rem;
+    font-size: 1.05rem;
+  }
+
+  .calc-key {
+    height: 76px;
+    font-size: 1.55rem;
+  }
 }
 

@@ -116,18 +116,49 @@ export function App() {
     return Boolean(res?.valid);
   }, []);
 
-  // Auto-lock when Capacitor Android app goes to background
+  // Auto-lock on Web tab switch / minimize / background & Capacitor Android background
   useEffect(() => {
     if (!calcLockEnabled) return;
     let stateListener = null;
+
+    const lockNow = () => {
+      sessionStorage.removeItem('faizanbody_calc_unlocked');
+      setIsCalcUnlocked(false);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        lockNow();
+      }
+    };
+
+    // Guard so opening OS file picker (<input type="file">) doesn't accidentally lock
+    let ignoreNextBlur = false;
+    const handleFileClick = (e) => {
+      if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'file') {
+        ignoreNextBlur = true;
+        setTimeout(() => {
+          ignoreNextBlur = false;
+        }, 3000);
+      }
+    };
+
+    const handleWindowBlur = () => {
+      if (ignoreNextBlur || document.activeElement?.type === 'file') return;
+      lockNow();
+    };
+
+    document.addEventListener('click', handleFileClick, true);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('blur', handleWindowBlur);
+    window.addEventListener('pagehide', lockNow);
 
     Promise.all([import('@capacitor/core'), import('@capacitor/app')])
       .then(([{ Capacitor }, { App: CapApp }]) => {
         if (!Capacitor.isNativePlatform()) return null;
         return CapApp.addListener('appStateChange', ({ isActive }) => {
           if (!isActive) {
-            sessionStorage.removeItem('faizanbody_calc_unlocked');
-            setIsCalcUnlocked(false);
+            lockNow();
           }
         });
       })
@@ -137,6 +168,10 @@ export function App() {
       .catch(() => {});
 
     return () => {
+      document.removeEventListener('click', handleFileClick, true);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('blur', handleWindowBlur);
+      window.removeEventListener('pagehide', lockNow);
       if (stateListener && typeof stateListener.remove === 'function') {
         stateListener.remove();
       }
