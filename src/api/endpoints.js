@@ -87,6 +87,9 @@ export const ENDPOINTS = {
     SESSIONS: '/auth/sessions',
     REVOKE_SESSION: (id) => `/auth/sessions/${id}`,
     REVOKE_USER_SESSIONS: (userId) => `/auth/users/${userId}/sessions`,
+    CALCULATOR_LOCK_STATUS: '/auth/calculator-lock/status',
+    CALCULATOR_LOCK_VERIFY: '/auth/calculator-lock/verify',
+    CALCULATOR_LOCK_SETTINGS: '/auth/calculator-lock/settings',
   },
   BACKUP: {
     STATS: '/backup/stats',

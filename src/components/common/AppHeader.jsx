@@ -3,7 +3,7 @@ import { TruckLogo } from './TruckLogo';
 import { useAuth } from '../../context/AuthContext';
 import { useDeleteRequest } from '../../context/DeleteRequestContext';
 
-export function AppHeader({ onOpenChangePassword, onNotify, onNavigate, onOpenBackup }) {
+export function AppHeader({ onOpenChangePassword, onOpenCalcLockSettings, onLockApp, onNotify, onNavigate, onOpenBackup }) {
   const { user, role, isAdmin, canAccessModule, logout } = useAuth();
   const { pendingCount } = useDeleteRequest();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -237,6 +237,45 @@ export function AppHeader({ onOpenChangePassword, onNotify, onNavigate, onOpenBa
                           )}
                         </span>
                       </button>
+
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          className="dropdown-menu-item"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            if (onOpenCalcLockSettings) onOpenCalcLockSettings();
+                          }}
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <rect x="4" y="2" width="16" height="20" rx="2" />
+                            <line x1="8" y1="6" x2="16" y2="6" />
+                            <line x1="8" y1="10" x2="10" y2="10" />
+                            <line x1="14" y1="10" x2="16" y2="10" />
+                            <line x1="8" y1="14" x2="10" y2="14" />
+                            <line x1="14" y1="14" x2="16" y2="14" />
+                            <line x1="8" y1="18" x2="16" y2="18" />
+                          </svg>
+                          <span>GST Calculator Lock</span>
+                        </button>
+                      )}
+
+                      {onLockApp && (
+                        <button
+                          type="button"
+                          className="dropdown-menu-item"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            onLockApp();
+                          }}
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                          </svg>
+                          <span>Lock to Calculator</span>
+                        </button>
+                      )}
 
                       <button
                         type="button"

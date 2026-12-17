@@ -16,6 +16,9 @@ import { WorkerFormModal } from './components/workers/WorkerFormModal';
 import { BackupPage } from './components/backup/BackupPage';
 import { DeleteRequestsPage } from './components/deleteRequests/DeleteRequestsPage';
 import { DeleteRequestProvider } from './context/DeleteRequestContext';
+import { GstCalculatorLock } from './components/calculator/GstCalculatorLock';
+import { CalculatorLockModal } from './components/calculator/CalculatorLockModal';
+import { authService } from './services/authService';
 import { Snackbar } from './components/workers/Snackbar';
 import { BottomNav } from './components/common/BottomNav';
 import { workerService } from './services/workerService';
@@ -47,6 +50,14 @@ export function App() {
 
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
+  const [isCalcLockModalOpen, setIsCalcLockModalOpen] = useState(false);
+  const [calcLockChecking, setCalcLockChecking] = useState(true);
+  const [calcLockEnabled, setCalcLockEnabled] = useState(
+    () => localStorage.getItem('faizanbody_calc_lock_enabled') === '1'
+  );
+  const [isCalcUnlocked, setIsCalcUnlocked] = useState(
+    () => sessionStorage.getItem('faizanbody_calc_unlocked') === '1'
+  );
   const [snackbar, setSnackbar] = useState({ message: '', type: 'info' });
 
   // Navigation history stack for Android hardware back button
@@ -65,6 +76,70 @@ export function App() {
   const handleAlertCountChange = useCallback((cnt) => {
     setAlertCount((prev) => (prev !== cnt ? cnt : prev));
   }, []);
+
+  // Check global GST Calculator Lock status on app mount
+  useEffect(() => {
+    let active = true;
+    authService
+      .getCalculatorLockStatus()
+      .then((res) => {
+        if (!active) return;
+        const enabled = Boolean(res?.enabled);
+        setCalcLockEnabled(enabled);
+        localStorage.setItem('faizanbody_calc_lock_enabled', enabled ? '1' : '0');
+      })
+      .catch(() => {
+        // Keep cached localStorage fallback if offline
+      })
+      .finally(() => {
+        if (active) setCalcLockChecking(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleUnlockCalculator = useCallback(() => {
+    sessionStorage.setItem('faizanbody_calc_unlocked', '1');
+    setIsCalcUnlocked(true);
+  }, []);
+
+  const handleLockCalculator = useCallback(() => {
+    sessionStorage.removeItem('faizanbody_calc_unlocked');
+    setIsCalcUnlocked(false);
+  }, []);
+
+  const handleVerifyCalculatorPin = useCallback(async (pin) => {
+    const res = await authService.verifyCalculatorPin(pin);
+    return Boolean(res?.valid);
+  }, []);
+
+  // Auto-lock when Capacitor Android app goes to background
+  useEffect(() => {
+    if (!calcLockEnabled) return;
+    let stateListener = null;
+
+    Promise.all([import('@capacitor/core'), import('@capacitor/app')])
+      .then(([{ Capacitor }, { App: CapApp }]) => {
+        if (!Capacitor.isNativePlatform()) return null;
+        return CapApp.addListener('appStateChange', ({ isActive }) => {
+          if (!isActive) {
+            sessionStorage.removeItem('faizanbody_calc_unlocked');
+            setIsCalcUnlocked(false);
+          }
+        });
+      })
+      .then((listener) => {
+        stateListener = listener;
+      })
+      .catch(() => {});
+
+    return () => {
+      if (stateListener && typeof stateListener.remove === 'function') {
+        stateListener.remove();
+      }
+    };
+  }, [calcLockEnabled]);
 
   // Keep track of worker count & 5-day leaving alerts & stock counts & orders & users for nav badges
   useEffect(() => {
@@ -313,6 +388,20 @@ export function App() {
     }
   };
 
+  // 0. Disguised GST Calculator Lock Gate (before splash/login/app)
+  if (calcLockEnabled && !isCalcUnlocked) {
+    return (
+      <GstCalculatorLock
+        onVerifyPin={handleVerifyCalculatorPin}
+        onUnlock={handleUnlockCalculator}
+      />
+    );
+  }
+
+  if (calcLockChecking) {
+    return null;
+  }
+
   // 1. Splash loading state while verifying existing session
   if (authLoading) {
     return (
@@ -352,6 +441,8 @@ export function App() {
       {/* 1. Global Persistent Sticky Header */}
       <AppHeader
         onOpenChangePassword={() => setIsChangePasswordOpen(true)}
+        onOpenCalcLockSettings={() => setIsCalcLockModalOpen(true)}
+        onLockApp={calcLockEnabled ? handleLockCalculator : null}
         onNotify={(msg, type) => setSnackbar({ message: msg, type })}
         onNavigate={navigateTo}
       />
@@ -463,6 +554,25 @@ export function App() {
         onClose={() => setIsChangePasswordOpen(false)}
         onNotify={(msg, type) => setSnackbar({ message: msg, type })}
       />
+
+      {/* Admin: GST Calculator Lock Settings Modal */}
+      {isAdmin && (
+        <CalculatorLockModal
+          isOpen={isCalcLockModalOpen}
+          onClose={() => setIsCalcLockModalOpen(false)}
+          onNotify={(msg, type) => setSnackbar({ message: msg, type })}
+          onStatusUpdated={(updated) => {
+            const enabled = Boolean(updated?.enabled);
+            setCalcLockEnabled(enabled);
+            localStorage.setItem('faizanbody_calc_lock_enabled', enabled ? '1' : '0');
+            if (enabled) {
+              // Keep current admin session unlocked until tab close / manual lock
+              sessionStorage.setItem('faizanbody_calc_unlocked', '1');
+              setIsCalcUnlocked(true);
+            }
+          }}
+        />
+      )}
 
       {/* Global Snackbar Toast */}
       <Snackbar

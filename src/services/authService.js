@@ -166,6 +166,33 @@ export const authService = {
     });
     return res.data;
   },
+
+  /**
+   * Check global GST Calculator Lock status (public)
+   */
+  async getCalculatorLockStatus() {
+    const res = await axiosInstance.get(ENDPOINTS.AUTH.CALCULATOR_LOCK_STATUS);
+    return res.data?.data || { enabled: false, hasPin: false };
+  },
+
+  /**
+   * Verify entered code in GST Calculator (public)
+   */
+  async verifyCalculatorPin(pin) {
+    const res = await axiosInstance.post(ENDPOINTS.AUTH.CALCULATOR_LOCK_VERIFY, { pin });
+    return res.data?.data || { valid: false };
+  },
+
+  /**
+   * Update global GST Calculator Lock settings (Admin only)
+   */
+  async saveCalculatorLockSettings({ enabled, pin }) {
+    const res = await axiosInstance.put(ENDPOINTS.AUTH.CALCULATOR_LOCK_SETTINGS, {
+      enabled,
+      pin,
+    });
+    return res.data?.data;
+  },
 };
 
 export default authService;
