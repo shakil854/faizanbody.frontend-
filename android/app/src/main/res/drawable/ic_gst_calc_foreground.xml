@@ -1,0 +1,44 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Calculator outer body -->
+    <path
+        android:fillColor="#1E293B"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="2.2"
+        android:pathData="M34,22 L74,22 A6,6 0 0,1 80,28 L80,80 A6,6 0 0,1 74,86 L34,86 A6,6 0 0,1 28,80 L28,28 A6,6 0 0,1 34,22 Z" />
+
+    <!-- Calculator LCD display -->
+    <path
+        android:fillColor="#0EA5E9"
+        android:pathData="M35,28 L73,28 A3,3 0 0,1 76,31 L76,41 A3,3 0 0,1 73,44 L35,44 A3,3 0 0,1 32,41 L32,31 A3,3 0 0,1 35,28 Z" />
+
+    <!-- Display "%" / GST accent bars -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M56,34 L71,34 L71,38 L56,38 Z" />
+    <path
+        android:fillColor="#E0F2FE"
+        android:pathData="M36,33 L42,33 L42,39 L36,39 Z" />
+
+    <!-- Row 1 buttons -->
+    <path android:fillColor="#334155" android:pathData="M33,49 L44,49 A2,2 0 0,1 46,51 L46,57 A2,2 0 0,1 44,59 L33,59 A2,2 0 0,1 31,57 L31,51 A2,2 0 0,1 33,49 Z" />
+    <path android:fillColor="#334155" android:pathData="M48,49 L59,49 A2,2 0 0,1 61,51 L61,57 A2,2 0 0,1 59,59 L48,59 A2,2 0 0,1 46,57 L46,51 A2,2 0 0,1 48,49 Z" />
+    <path android:fillColor="#F59E0B" android:pathData="M63,49 L74,49 A2,2 0 0,1 76,51 L76,57 A2,2 0 0,1 74,59 L63,59 A2,2 0 0,1 61,57 L61,51 A2,2 0 0,1 63,49 Z" />
+
+    <!-- Row 2 buttons -->
+    <path android:fillColor="#334155" android:pathData="M33,62 L44,62 A2,2 0 0,1 46,64 L46,70 A2,2 0 0,1 44,72 L33,72 A2,2 0 0,1 31,70 L31,64 A2,2 0 0,1 33,62 Z" />
+    <path android:fillColor="#334155" android:pathData="M48,62 L59,62 A2,2 0 0,1 61,64 L61,70 A2,2 0 0,1 59,72 L48,72 A2,2 0 0,1 46,70 L46,64 A2,2 0 0,1 48,62 Z" />
+
+    <!-- Row 3 buttons -->
+    <path android:fillColor="#334155" android:pathData="M33,75 L44,75 A2,2 0 0,1 46,77 L46,81 A2,2 0 0,1 44,83 L33,83 A2,2 0 0,1 31,81 L31,77 A2,2 0 0,1 33,75 Z" />
+    <path android:fillColor="#334155" android:pathData="M48,75 L59,75 A2,2 0 0,1 61,77 L61,81 A2,2 0 0,1 59,83 L48,83 A2,2 0 0,1 46,81 L46,77 A2,2 0 0,1 48,75 Z" />
+
+    <!-- Tall "=" button -->
+    <path android:fillColor="#2563EB" android:pathData="M63,62 L74,62 A2,2 0 0,1 76,64 L76,81 A2,2 0 0,1 74,83 L63,83 A2,2 0 0,1 61,81 L61,64 A2,2 0 0,1 63,62 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M65,69 L72,69 L72,71.5 L65,71.5 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M65,74 L72,74 L72,76.5 L65,76.5 Z" />
+</vector>
+

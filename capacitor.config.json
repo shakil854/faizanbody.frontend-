@@ -1,6 +1,6 @@
 {
   "appId": "com.faizanbody.app",
-  "appName": "Syncrobyte",
+  "appName": "GST Calculator",
   "webDir": "dist",
   "bundledWebRuntime": false,
   "server": {
