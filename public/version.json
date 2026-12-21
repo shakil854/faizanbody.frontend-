@@ -1,8 +1,8 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0",
-  "apkUrl": "https://syncrobytetech-faizan.onrender.com/downloads/app-latest.apk?v=1",
-  "sha256": "90c14d6797192227b98c04981b95d0a4fdc7bc33eaf02c721e65c77e2eee085e",
+  "versionCode": 2,
+  "versionName": "1.0.1",
+  "apkUrl": "https://syncrobytetech-faizan.onrender.com/downloads/app-latest.apk?v=2",
+  "sha256": "e3c13d51be495e502136117639b990af0001417247c035fdab0755bb8d18c050",
   "forceUpdate": true,
   "releaseNotes": "Mandatory update with latest improvements and fixes."
 }
