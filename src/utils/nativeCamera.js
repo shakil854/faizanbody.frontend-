@@ -1,4 +1,5 @@
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+import { beginCalcLockSuspend, endCalcLockSuspend } from './calcLockGuard';
 
 /**
  * Converts a base64 string directly into a Blob in milliseconds without fetch or memory blowup.
@@ -98,6 +99,7 @@ export async function compressImageFile(file, maxDimension = 1024, quality = 0.7
  * Instant capture + hardware compression to 1024px.
  */
 export async function capturePhotoFromCamera() {
+  beginCalcLockSuspend();
   try {
     const image = await Camera.getPhoto({
       quality: 65,
@@ -140,6 +142,8 @@ export async function capturePhotoFromCamera() {
     }
     console.warn('Native camera error, fallback needed:', err);
     throw err;
+  } finally {
+    endCalcLockSuspend(1500);
   }
 }
 
@@ -147,6 +151,7 @@ export async function capturePhotoFromCamera() {
  * Pick photos from native Android gallery with hardware downscaling.
  */
 export async function pickPhotosFromGallery() {
+  beginCalcLockSuspend();
   try {
     if (typeof Camera.pickImages === 'function') {
       const result = await Camera.pickImages({
@@ -210,5 +215,7 @@ export async function pickPhotosFromGallery() {
     }
     console.warn('Native gallery error, fallback needed:', err);
     throw err;
+  } finally {
+    endCalcLockSuspend(1500);
   }
 }

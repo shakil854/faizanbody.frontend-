@@ -29,6 +29,7 @@ import { quotationService } from './services/quotationService';
 import { userService } from './services/userService';
 import { calculateOrderProgress } from './components/orders/orderConstants';
 import { isLeavingSoon } from './utils/dateAlerts';
+import { beginCalcLockSuspend, endCalcLockSuspend, isCalcLockSuspended } from './utils/calcLockGuard';
 import './App.css';
 
 export function App() {
@@ -116,12 +117,13 @@ export function App() {
     return Boolean(res?.valid);
   }, []);
 
-  // Auto-lock on Web tab switch / minimize / background & Capacitor Android background
+  // Auto-lock ONLY on actual window/tab/app switch (never on in-app actions or file/camera pickers)
   useEffect(() => {
     if (!calcLockEnabled) return;
     let stateListener = null;
 
     const lockNow = () => {
+      if (isCalcLockSuspended()) return;
       sessionStorage.removeItem('faizanbody_calc_unlocked');
       setIsCalcUnlocked(false);
     };
@@ -132,25 +134,55 @@ export function App() {
       }
     };
 
-    // Guard so opening OS file picker (<input type="file">) doesn't accidentally lock
-    let ignoreNextBlur = false;
+    // Guard OS file picker (<input type="file">), both direct clicks and programmatic .click()
+    let filePickerSuspended = false;
+    let filePickerTimeout = null;
+    const startFilePickerGuard = () => {
+      if (filePickerSuspended) return;
+      filePickerSuspended = true;
+      beginCalcLockSuspend();
+      clearTimeout(filePickerTimeout);
+      filePickerTimeout = setTimeout(stopFilePickerGuard, 60000);
+    };
+    const stopFilePickerGuard = () => {
+      if (!filePickerSuspended) return;
+      filePickerSuspended = false;
+      clearTimeout(filePickerTimeout);
+      endCalcLockSuspend(1200);
+    };
+
     const handleFileClick = (e) => {
-      if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'file') {
-        ignoreNextBlur = true;
-        setTimeout(() => {
-          ignoreNextBlur = false;
-        }, 3000);
+      const input = e.target?.closest?.('input[type="file"]');
+      if (input || (e.target?.tagName === 'INPUT' && e.target.type === 'file')) {
+        startFilePickerGuard();
       }
     };
 
-    const handleWindowBlur = () => {
-      if (ignoreNextBlur || document.activeElement?.type === 'file') return;
-      lockNow();
+    const originalInputClick = HTMLInputElement.prototype.click;
+    HTMLInputElement.prototype.click = function patchedInputClick(...args) {
+      if (this.type === 'file') {
+        startFilePickerGuard();
+      }
+      return originalInputClick.apply(this, args);
+    };
+
+    const handleFileDone = (e) => {
+      if (e.target?.tagName === 'INPUT' && e.target.type === 'file') {
+        stopFilePickerGuard();
+      }
+    };
+
+    const handleWindowFocusReturn = () => {
+      if (filePickerSuspended) {
+        stopFilePickerGuard();
+      }
     };
 
     document.addEventListener('click', handleFileClick, true);
+    document.addEventListener('change', handleFileDone, true);
+    document.addEventListener('cancel', handleFileDone, true);
+    window.addEventListener('focus', handleWindowFocusReturn);
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('blur', handleWindowBlur);
     window.addEventListener('pagehide', lockNow);
 
     Promise.all([import('@capacitor/core'), import('@capacitor/app')])
@@ -168,9 +200,13 @@ export function App() {
       .catch(() => {});
 
     return () => {
+      HTMLInputElement.prototype.click = originalInputClick;
+      stopFilePickerGuard();
       document.removeEventListener('click', handleFileClick, true);
+      document.removeEventListener('change', handleFileDone, true);
+      document.removeEventListener('cancel', handleFileDone, true);
+      window.removeEventListener('focus', handleWindowFocusReturn);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('blur', handleWindowBlur);
       window.removeEventListener('pagehide', lockNow);
       if (stateListener && typeof stateListener.remove === 'function') {
         stateListener.remove();
