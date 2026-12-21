@@ -131,10 +131,13 @@ function main() {
     `Updated build.gradle: versionCode ${currentVersionCode} -> ${nextVersionCode}, versionName ${currentVersionName} -> ${nextVersionName}`
   );
 
-  // 1. Sync Capacitor web assets & plugins
+  // 1. Build frontend dist/ first so Capacitor sync packages the latest JS & .env
+  runCommand('npm run build', ROOT_DIR);
+
+  // 2. Sync Capacitor web assets & plugins into Android
   runCommand('npm run cap:sync', ROOT_DIR);
 
-  // 2. Build signed Release APK
+  // 3. Build signed Release APK
   const gradlew = process.platform === 'win32' ? 'gradlew.bat' : './gradlew';
   runCommand(`${gradlew} assembleRelease`, ANDROID_DIR);
 
@@ -145,7 +148,7 @@ function main() {
     );
   }
 
-  // 3. Calculate SHA-256 and keep only a single public/downloads/app-latest.apk
+  // 4. Calculate SHA-256 and keep only a single public/downloads/app-latest.apk
   const sha256 = sha256File(builtApkPath);
   fs.mkdirSync(DOWNLOADS_DIR, { recursive: true });
 
@@ -181,7 +184,7 @@ function main() {
     'utf8'
   );
 
-  // 4. Build frontend dist/ with updated version.json and app-latest.apk
+  // 5. Refresh dist/ static output with updated version.json and app-latest.apk
   runCommand('npm run build', ROOT_DIR);
 
   console.log('\nRelease APK & manifest generated successfully:');
