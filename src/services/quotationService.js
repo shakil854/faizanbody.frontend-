@@ -118,8 +118,8 @@ export const quotationService = {
     return response.data;
   },
 
-  async approveQuotation(id) {
-    const response = await axiosInstance.post(ENDPOINTS.QUOTATION_APPROVE(id));
+  async approveQuotation(id, payload = {}) {
+    const response = await axiosInstance.post(ENDPOINTS.QUOTATION_APPROVE(id), payload);
     const result = response.data?.data;
     const updatedQuote = result?.quotation;
 

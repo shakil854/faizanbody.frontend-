@@ -36,6 +36,8 @@ export function QuotationsPage({ onBackToHome }) {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingQuotation, setEditingQuotation] = useState(null);
   const [approvingQuotation, setApprovingQuotation] = useState(null);
+  const [approveVehicleCount, setApproveVehicleCount] = useState(1);
+  const [approveChassisList, setApproveChassisList] = useState(['']);
   const [unapprovingQuotation, setUnapprovingQuotation] = useState(null);
   const [approvingQuoteId, setApprovingQuoteId] = useState(null);
   const [deletingQuotation, setDeletingQuotation] = useState(null);
@@ -141,19 +143,44 @@ export function QuotationsPage({ onBackToHome }) {
     }
   };
 
-  // Admin Approve Quotation -> creates Incoming Order + Truck Account (or reuses existing Truck Account) + Udhar entry
+  const openApproveModal = (quote) => {
+    setApprovingQuotation(quote);
+    setApproveVehicleCount(1);
+    setApproveChassisList([quote?.truck_chassis_no || '']);
+  };
+
+  const handleApproveCountChange = (rawVal) => {
+    const next = Math.max(1, Math.min(50, Math.floor(Number(rawVal) || 1)));
+    setApproveVehicleCount(next);
+    setApproveChassisList((prev) =>
+      Array.from({ length: next }, (_, idx) => {
+        if (prev[idx] !== undefined) return prev[idx];
+        return idx === 0 ? approvingQuotation?.truck_chassis_no || '' : '';
+      })
+    );
+  };
+
+  // Admin Approve Quotation -> creates N Incoming Orders + Truck Account (or reuses existing Truck Account) + combined Udhar entry
   const handleConfirmApprove = async () => {
     if (!approvingQuotation) return;
     try {
       setApprovingQuoteId(approvingQuotation.id);
-      const res = await quotationService.approveQuotation(approvingQuotation.id);
+      const count = Math.max(1, Math.min(50, Math.floor(Number(approveVehicleCount) || 1)));
+      const chassisNumbers = approveChassisList
+        .slice(0, count)
+        .map((c) => String(c || '').trim());
+
+      const res = await quotationService.approveQuotation(approvingQuotation.id, {
+        vehicleCount: count,
+        chassisNumbers,
+      });
       orderService.getOrders({}, { forceRefresh: true }).catch(() => {});
       truckAccountService.getAccounts({}, { forceRefresh: true }).catch(() => {});
       const reused = res?.data?.reusedExistingTruckAccount;
       showSnackbar(
         reused
-          ? `✅ Quotation #${approvingQuotation.quotation_no} Approved! Incoming Order બની ગયો અને જૂના Truck Account માં ઉધાર એન્ટ્રી ઉમેરાઈ ગઈ.`
-          : `✅ Quotation #${approvingQuotation.quotation_no} Approved! Incoming Order અને નવું Truck Account (ઉધાર) બની ગયા છે.`,
+          ? `✅ Quotation #${approvingQuotation.quotation_no} Approved! ${count} Incoming Order(s) બની ગયા અને જૂના Truck Account માં કુલ ઉધાર એન્ટ્રી ઉમેરાઈ ગઈ.`
+          : `✅ Quotation #${approvingQuotation.quotation_no} Approved! ${count} Incoming Order(s) અને નવું Truck Account (કુલ ઉધાર) બની ગયા છે.`,
         'success'
       );
       setApprovingQuotation(null);
@@ -352,7 +379,7 @@ export function QuotationsPage({ onBackToHome }) {
                   onDirectWhatsAppShare={handleDirectWhatsAppShare}
                   isSharing={sharingQuoteId === quote.id}
                   onDelete={(q) => setDeletingQuotation(q)}
-                  onApprove={(q) => setApprovingQuotation(q)}
+                  onApprove={openApproveModal}
                   onUnapprove={(q) => setUnapprovingQuotation(q)}
                   isApproving={approvingQuoteId === quote.id}
                 />
@@ -425,51 +452,159 @@ export function QuotationsPage({ onBackToHome }) {
       )}
 
       {/* 4. Admin Approve Confirmation Dialog */}
-      {approvingQuotation && (
-        <div className="modal-backdrop-luxury luxury-glass-backdrop" onClick={() => !approvingQuoteId && setApprovingQuotation(null)}>
-          <div className="modern-order-modal-card" style={{ maxWidth: '460px', padding: '1.5rem', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ fontSize: '2.5rem', marginBottom: '0.6rem' }}>✅</div>
-            <h4 style={{ margin: '0 0 0.5rem', fontSize: '1.15rem', fontWeight: 800 }}>
-              Approve Quotation #{approvingQuotation.quotation_no}?
-            </h4>
-            <p style={{ color: '#475569', fontSize: '0.86rem', margin: '0 0 1rem', lineHeight: 1.5 }}>
-              <strong>{approvingQuotation.customer_name}</strong> નું કોટેશન એપ્રુવ કરવાથી આપોઆપ:
-            </p>
-            <div style={{ textAlign: 'left', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', padding: '0.75rem 0.9rem', fontSize: '0.82rem', color: '#166534', marginBottom: '1.25rem', lineHeight: 1.6 }}>
-              <div>1️⃣ <strong>Incoming Work Order</strong> બની જશે (નામ, મોબાઈલ, ગાડી નં., તારીખ સાથે)</div>
-              <div>2️⃣ <strong>Truck Account</strong> ({approvingQuotation.customer_name}) — જો પહેલેથી ખાતું હશે તો તેમાં જ, નહીંતર નવું ખાતું બની જશે</div>
-              <div>3️⃣ ખાતામાં <strong>₹{Number(approvingQuotation.final_price || 0).toLocaleString('en-IN')}</strong> ની <strong>ઉધાર (Udhar)</strong> એન્ટ્રી પડી જશે</div>
-            </div>
-            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
-              <button
-                type="button"
-                className="btn btn-secondary-luxury"
-                onClick={() => setApprovingQuotation(null)}
-                disabled={Boolean(approvingQuoteId)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn"
-                style={{
-                  background: '#16a34a',
-                  color: '#ffffff',
-                  fontWeight: 800,
-                  borderRadius: '10px',
-                  padding: '0.55rem 1.25rem',
-                  border: 'none',
-                  cursor: approvingQuoteId ? 'wait' : 'pointer',
-                }}
-                onClick={handleConfirmApprove}
-                disabled={Boolean(approvingQuoteId)}
-              >
-                {approvingQuoteId ? 'Approving...' : '✓ Yes, Approve'}
-              </button>
+      {approvingQuotation && (() => {
+        const unitPrice = Number(approvingQuotation.final_price || 0);
+        const totalUdhar = Math.round(unitPrice * approveVehicleCount * 100) / 100;
+        return (
+          <div className="modal-backdrop-luxury luxury-glass-backdrop" onClick={() => !approvingQuoteId && setApprovingQuotation(null)}>
+            <div className="modern-order-modal-card" style={{ maxWidth: '480px', padding: '1.5rem', textAlign: 'center', maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+              <div style={{ fontSize: '2.2rem', marginBottom: '0.4rem' }}>✅</div>
+              <h4 style={{ margin: '0 0 0.35rem', fontSize: '1.15rem', fontWeight: 800 }}>
+                Approve Quotation #{approvingQuotation.quotation_no}?
+              </h4>
+              <p style={{ color: '#475569', fontSize: '0.85rem', margin: '0 0 0.9rem', lineHeight: 1.45 }}>
+                <strong>{approvingQuotation.customer_name}</strong> ({approvingQuotation.mobile_number || 'No Mobile'})
+              </p>
+
+              {/* Multi-Truck Count Selector */}
+              <div style={{ textAlign: 'left', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '0.85rem', marginBottom: '0.9rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.6rem' }}>
+                  <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a' }}>
+                    🚛 કેટલી ગાડી છે? (Trucks)
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => handleApproveCountChange(approveVehicleCount - 1)}
+                      disabled={Boolean(approvingQuoteId) || approveVehicleCount <= 1}
+                      style={{ width: '32px', height: '32px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontWeight: 800, cursor: 'pointer' }}
+                    >
+                      −
+                    </button>
+                    <input
+                      type="number"
+                      min={1}
+                      max={50}
+                      value={approveVehicleCount}
+                      onChange={(e) => handleApproveCountChange(e.target.value)}
+                      disabled={Boolean(approvingQuoteId)}
+                      style={{ width: '54px', height: '32px', textAlign: 'center', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: 800, fontSize: '0.95rem' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleApproveCountChange(approveVehicleCount + 1)}
+                      disabled={Boolean(approvingQuoteId) || approveVehicleCount >= 50}
+                      style={{ width: '32px', height: '32px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontWeight: 800, cursor: 'pointer' }}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                {/* Quick Count Chips */}
+                <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
+                  {[1, 2, 3, 4, 5].map((cnt) => (
+                    <button
+                      key={cnt}
+                      type="button"
+                      onClick={() => handleApproveCountChange(cnt)}
+                      disabled={Boolean(approvingQuoteId)}
+                      style={{
+                        padding: '0.25rem 0.65rem',
+                        borderRadius: '999px',
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        border: approveVehicleCount === cnt ? '1px solid #2563eb' : '1px solid #cbd5e1',
+                        background: approveVehicleCount === cnt ? '#eff6ff' : '#ffffff',
+                        color: approveVehicleCount === cnt ? '#1d4ed8' : '#475569',
+                      }}
+                    >
+                      {cnt} ગાડી
+                    </button>
+                  ))}
+                </div>
+
+                {/* Per-Truck Chassis Number Inputs */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', maxHeight: '170px', overflowY: 'auto' }}>
+                  {Array.from({ length: approveVehicleCount }, (_, idx) => (
+                    <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', minWidth: '58px' }}>
+                        ગાડી #{idx + 1}
+                      </span>
+                      <input
+                        type="text"
+                        placeholder={`ચેસીસ નંબર (ગાડી ${idx + 1})`}
+                        value={approveChassisList[idx] ?? ''}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setApproveChassisList((prev) => {
+                            const copy = [...prev];
+                            copy[idx] = val;
+                            return copy;
+                          });
+                        }}
+                        disabled={Boolean(approvingQuoteId)}
+                        style={{
+                          flex: 1,
+                          padding: '0.42rem 0.65rem',
+                          borderRadius: '8px',
+                          border: '1px solid #cbd5e1',
+                          fontSize: '0.84rem',
+                          background: '#ffffff',
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ textAlign: 'left', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', padding: '0.75rem 0.9rem', fontSize: '0.82rem', color: '#166534', marginBottom: '1.15rem', lineHeight: 1.6 }}>
+                <div>
+                  1️⃣ <strong>{approveVehicleCount} Incoming Work Order{approveVehicleCount > 1 ? 's' : ''}</strong> બની જશે (નામ, મોબાઈલ, તારીખ અને દરેક ગાડીનો ચેસીસ નં. સાથે)
+                </div>
+                <div>
+                  2️⃣ <strong>Truck Account</strong> ({approvingQuotation.customer_name}) — જો પહેલેથી ખાતું હશે તો તેમાં જ, નહીંતર નવું ખાતું બની જશે
+                </div>
+                <div>
+                  3️⃣ ખાતામાં <strong>₹{totalUdhar.toLocaleString('en-IN')}</strong>
+                  {approveVehicleCount > 1 && ` (₹${unitPrice.toLocaleString('en-IN')} × ${approveVehicleCount} ગાડી)`} ની <strong>ઉધાર (Udhar)</strong> એન્ટ્રી પડી જશે
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary-luxury"
+                  onClick={() => setApprovingQuotation(null)}
+                  disabled={Boolean(approvingQuoteId)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{
+                    background: '#16a34a',
+                    color: '#ffffff',
+                    fontWeight: 800,
+                    borderRadius: '10px',
+                    padding: '0.55rem 1.25rem',
+                    border: 'none',
+                    cursor: approvingQuoteId ? 'wait' : 'pointer',
+                  }}
+                  onClick={handleConfirmApprove}
+                  disabled={Boolean(approvingQuoteId)}
+                >
+                  {approvingQuoteId
+                    ? 'Approving...'
+                    : `✓ Approve (${approveVehicleCount} ગાડી)`}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* 5. Admin Unapprove Confirmation Dialog */}
       {unapprovingQuotation && (
