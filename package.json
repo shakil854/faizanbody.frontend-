@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "cap:sync": "npx cap sync android",
     "build:android": "vite build && npx cap sync android",
     "open:android": "npx cap open android",
+    "release:apk": "node scripts/release-apk.mjs",
     "lint": "oxlint",
     "preview": "vite preview"
   },

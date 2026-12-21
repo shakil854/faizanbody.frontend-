@@ -35,8 +35,9 @@
         </provider>
     </application>
 
-    <!-- Permissions for Camera and Gallery upload -->
+    <!-- Permissions for Camera, Gallery upload, and APK self-update -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
