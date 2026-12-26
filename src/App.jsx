@@ -384,9 +384,18 @@ export function App() {
             return;
           }
 
-          // 3. Priority 1: If any in-page modal / popup / dialog / lightbox is open, close it first
+          // 3. Priority 1: If any photo lightbox is open, close ONLY the lightbox first
+          const openLightboxCloseBtn = document.querySelector(
+            '.order-photo-lightbox .lightbox-close, .order-photos-overlay .photos-close-btn'
+          );
+          if (openLightboxCloseBtn) {
+            openLightboxCloseBtn.click();
+            return;
+          }
+
+          // 3b. If any in-page modal / popup / dialog is open, close it next
           const openModalCloseBtn = document.querySelector(
-            '.order-photo-lightbox .lightbox-close, .order-photos-overlay .photos-close-btn, .order-job-sheet-modal .close-btn, .order-form-modal .cancel-btn, .worker-form-modal .cancel-btn, .android-dialog .btn-secondary, .modal-backdrop .btn-secondary, .modal-backdrop .btn-close, .modal-backdrop .close-btn, .btn-modal-close'
+            '.order-job-sheet-modal .close-btn, .order-form-modal .cancel-btn, .worker-form-modal .cancel-btn, .stock-close-circle-btn, .btn-modern-close, .android-dialog .btn-secondary, .modal-backdrop .btn-secondary, .modal-backdrop .btn-close, .modal-backdrop .close-btn, .btn-modal-close'
           );
           if (openModalCloseBtn) {
             openModalCloseBtn.click();

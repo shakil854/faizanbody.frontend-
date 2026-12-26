@@ -428,7 +428,10 @@ export function StockCategoryItemsModal({
         createPortal(
           <div
             className="order-photo-lightbox"
-            onClick={() => setPreviewPhoto(null)}
+            onClick={(e) => {
+              e.stopPropagation();
+              setPreviewPhoto(null);
+            }}
             style={{
               position: 'fixed',
               inset: 0,
@@ -443,7 +446,10 @@ export function StockCategoryItemsModal({
             <button
               type="button"
               className="lightbox-close"
-              onClick={() => setPreviewPhoto(null)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setPreviewPhoto(null);
+              }}
               style={{
                 position: 'absolute',
                 top: '1rem',
