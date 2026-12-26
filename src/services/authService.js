@@ -168,15 +168,16 @@ export const authService = {
   },
 
   /**
-   * Check global GST Calculator Lock status (public)
+   * Check GST Calculator Lock status (per-user if logged in, or global fallback)
    */
-  async getCalculatorLockStatus() {
-    const res = await axiosInstance.get(ENDPOINTS.AUTH.CALCULATOR_LOCK_STATUS);
+  async getCalculatorLockStatus(userId = null) {
+    const config = userId ? { params: { userId } } : undefined;
+    const res = await axiosInstance.get(ENDPOINTS.AUTH.CALCULATOR_LOCK_STATUS, config);
     return res.data?.data || { enabled: false, hasPin: false };
   },
 
   /**
-   * Verify entered code in GST Calculator (public)
+   * Verify entered code in GST Calculator (per-user if logged in, or global fallback)
    */
   async verifyCalculatorPin(pin) {
     const res = await axiosInstance.post(ENDPOINTS.AUTH.CALCULATOR_LOCK_VERIFY, { pin });
@@ -184,13 +185,14 @@ export const authService = {
   },
 
   /**
-   * Update global GST Calculator Lock settings (Admin only)
+   * Update GST Calculator Lock settings (self for any user, or targetUserId for Admin)
    */
-  async saveCalculatorLockSettings({ enabled, pin }) {
-    const res = await axiosInstance.put(ENDPOINTS.AUTH.CALCULATOR_LOCK_SETTINGS, {
-      enabled,
-      pin,
-    });
+  async saveCalculatorLockSettings({ enabled, pin, targetUserId }) {
+    const payload = { enabled, pin };
+    if (targetUserId !== undefined && targetUserId !== null && targetUserId !== '') {
+      payload.targetUserId = targetUserId;
+    }
+    const res = await axiosInstance.put(ENDPOINTS.AUTH.CALCULATOR_LOCK_SETTINGS, payload);
     return res.data?.data;
   },
 };

@@ -1,7 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { authService } from '../../services/authService';
+import { userService } from '../../services/userService';
+import { useAuth } from '../../context/AuthContext';
 
 export function CalculatorLockModal({ isOpen, onClose, onNotify, onStatusUpdated }) {
+  const { user, isAdmin } = useAuth();
+  const [targetUserId, setTargetUserId] = useState('');
+  const [usersList, setUsersList] = useState([]);
   const [enabled, setEnabled] = useState(false);
   const [hasPin, setHasPin] = useState(false);
   const [pin, setPin] = useState('');
@@ -12,13 +17,30 @@ export function CalculatorLockModal({ isOpen, onClose, onNotify, onStatusUpdated
 
   useEffect(() => {
     if (!isOpen) return;
+    const defaultTarget = user?.id ? String(user.id) : '';
+    setTargetUserId(defaultTarget);
+    if (isAdmin) {
+      userService
+        .getUsers()
+        .then((res) => {
+          if (res?.data && Array.isArray(res.data)) {
+            setUsersList(res.data);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [isOpen, isAdmin, user?.id]);
+
+  useEffect(() => {
+    if (!isOpen) return;
     setPin('');
     setError('');
     setShowPin(false);
     setFetching(true);
 
+    const queryTarget = isAdmin && targetUserId ? targetUserId : null;
     authService
-      .getCalculatorLockStatus()
+      .getCalculatorLockStatus(queryTarget)
       .then((res) => {
         setEnabled(Boolean(res?.enabled));
         setHasPin(Boolean(res?.hasPin));
@@ -27,7 +49,7 @@ export function CalculatorLockModal({ isOpen, onClose, onNotify, onStatusUpdated
         setError('Could not load current calculator lock settings.');
       })
       .finally(() => setFetching(false));
-  }, [isOpen]);
+  }, [isOpen, isAdmin, targetUserId]);
 
   if (!isOpen) return null;
 
@@ -51,18 +73,32 @@ export function CalculatorLockModal({ isOpen, onClose, onNotify, onStatusUpdated
 
     setLoading(true);
     try {
+      const targetArg = isAdmin && targetUserId ? targetUserId : undefined;
       const updated = await authService.saveCalculatorLockSettings({
         enabled,
         pin: cleanPin || undefined,
+        targetUserId: targetArg,
       });
-      if (onStatusUpdated) {
+
+      const isSelfUpdate =
+        !isAdmin ||
+        !targetUserId ||
+        (user?.id && String(targetUserId) === String(user.id));
+
+      if (isSelfUpdate && onStatusUpdated) {
         onStatusUpdated(updated);
       }
       if (onNotify) {
+        const targetLabel =
+          isAdmin && targetUserId === 'global'
+            ? 'Global Default'
+            : isAdmin && !isSelfUpdate
+            ? usersList.find((u) => String(u.id) === String(targetUserId))?.name || 'selected user'
+            : 'your account';
         onNotify(
           updated?.enabled
-            ? 'GST Calculator Lock enabled for all users.'
-            : 'GST Calculator Lock disabled.',
+            ? `GST Calculator Lock enabled for ${targetLabel}.`
+            : `GST Calculator Lock disabled for ${targetLabel}.`,
           'success'
         );
       }
@@ -128,6 +164,41 @@ export function CalculatorLockModal({ isOpen, onClose, onNotify, onStatusUpdated
           Entering the secret code and pressing <strong>=</strong> unlocks the app.
         </p>
 
+        {isAdmin && (
+          <div style={{ marginBottom: '0.85rem' }}>
+            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.35rem', color: '#334155' }}>
+              Set Lock For (User)
+            </label>
+            <select
+              value={targetUserId}
+              onChange={(e) => setTargetUserId(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '0.55rem 0.75rem',
+                borderRadius: '10px',
+                border: '1px solid #cbd5e1',
+                fontSize: '0.9rem',
+                background: '#f8fafc',
+                color: '#0f172a',
+              }}
+            >
+              {user?.id && (
+                <option value={String(user.id)}>
+                  My Own Account ({user.name})
+                </option>
+              )}
+              {usersList
+                .filter((u) => !user?.id || String(u.id) !== String(user.id))
+                .map((u) => (
+                  <option key={u.id} value={String(u.id)}>
+                    {u.name} ({u.role === 'admin' ? 'Admin' : 'User'})
+                  </option>
+                ))}
+              <option value="global">Global Default (Before Login)</option>
+            </select>
+          </div>
+        )}
+
         {fetching ? (
           <div style={{ padding: '1rem 0', textAlign: 'center', color: '#64748b', fontSize: '0.9rem' }}>
             Loading settings...
@@ -147,7 +218,7 @@ export function CalculatorLockModal({ isOpen, onClose, onNotify, onStatusUpdated
               }}
             >
               <span style={{ fontWeight: 600, fontSize: '0.92rem' }}>
-                Enable Calculator Lock (All Users)
+                Enable Calculator Lock
               </span>
               <input
                 type="checkbox"

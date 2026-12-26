@@ -34,7 +34,7 @@ import { beginCalcLockSuspend, endCalcLockSuspend, isCalcLockSuspended } from '.
 import './App.css';
 
 export function App() {
-  const { isAuthenticated, loading: authLoading, isAdmin, canAccessModule } = useAuth();
+  const { isAuthenticated, loading: authLoading, isAdmin, canAccessModule, user } = useAuth();
 
   const [currentPage, setCurrentPage] = useState(() => {
     const hash = window.location.hash;
@@ -81,7 +81,7 @@ export function App() {
     setAlertCount((prev) => (prev !== cnt ? cnt : prev));
   }, []);
 
-  // Check global GST Calculator Lock status on app mount
+  // Check GST Calculator Lock status on mount and whenever logged-in user changes
   useEffect(() => {
     let active = true;
     authService
@@ -101,7 +101,7 @@ export function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [isAuthenticated, user?.id]);
 
   const handleUnlockCalculator = useCallback(() => {
     sessionStorage.setItem('faizanbody_calc_unlocked', '1');
@@ -649,24 +649,22 @@ export function App() {
         onNotify={(msg, type) => setSnackbar({ message: msg, type })}
       />
 
-      {/* Admin: GST Calculator Lock Settings Modal */}
-      {isAdmin && (
-        <CalculatorLockModal
-          isOpen={isCalcLockModalOpen}
-          onClose={() => setIsCalcLockModalOpen(false)}
-          onNotify={(msg, type) => setSnackbar({ message: msg, type })}
-          onStatusUpdated={(updated) => {
-            const enabled = Boolean(updated?.enabled);
-            setCalcLockEnabled(enabled);
-            localStorage.setItem('faizanbody_calc_lock_enabled', enabled ? '1' : '0');
-            if (enabled) {
-              // Keep current admin session unlocked until tab close / manual lock
-              sessionStorage.setItem('faizanbody_calc_unlocked', '1');
-              setIsCalcUnlocked(true);
-            }
-          }}
-        />
-      )}
+      {/* GST Calculator Lock Settings Modal (Per-User, Admin can also configure any user) */}
+      <CalculatorLockModal
+        isOpen={isCalcLockModalOpen}
+        onClose={() => setIsCalcLockModalOpen(false)}
+        onNotify={(msg, type) => setSnackbar({ message: msg, type })}
+        onStatusUpdated={(updated) => {
+          const enabled = Boolean(updated?.enabled);
+          setCalcLockEnabled(enabled);
+          localStorage.setItem('faizanbody_calc_lock_enabled', enabled ? '1' : '0');
+          if (enabled) {
+            // Keep current session unlocked until tab close / manual lock
+            sessionStorage.setItem('faizanbody_calc_unlocked', '1');
+            setIsCalcUnlocked(true);
+          }
+        }}
+      />
 
       {/* Global Snackbar Toast */}
       <Snackbar
