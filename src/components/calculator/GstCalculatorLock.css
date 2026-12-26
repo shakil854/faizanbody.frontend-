@@ -1,3 +1,15 @@
+body.calc-locked > *:not(.gst-calc-overlay) {
+  display: none !important;
+}
+
+.gst-calc-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  overflow-y: auto;
+  background: #0f172a;
+}
+
 .gst-calc-page {
   min-height: 100vh;
   min-height: 100dvh;

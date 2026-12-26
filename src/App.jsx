@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from './context/AuthContext';
 import { LoginPage } from './components/auth/LoginPage';
 import { ChangePasswordModal } from './components/auth/ChangePasswordModal';
@@ -360,6 +361,11 @@ export function App() {
     import('@capacitor/app')
       .then(({ App: CapApp }) => {
         return CapApp.addListener('backButton', () => {
+          // 0. If Calculator Lock is active, do not interact with hidden app/modals behind it
+          if (calcLockEnabled && !isCalcUnlocked) {
+            return;
+          }
+
           // 1. Check if quick add modal is open
           if (isQuickAddOpen) {
             setIsQuickAddOpen(false);
@@ -372,6 +378,12 @@ export function App() {
             return;
           }
 
+          // 2b. Check if calculator lock settings modal is open
+          if (isCalcLockModalOpen) {
+            setIsCalcLockModalOpen(false);
+            return;
+          }
+
           // 3. Priority 1: If any in-page modal / popup / dialog / lightbox is open, close it first
           const openModalCloseBtn = document.querySelector(
             '.order-photo-lightbox .lightbox-close, .order-photos-overlay .photos-close-btn, .order-job-sheet-modal .close-btn, .order-form-modal .cancel-btn, .worker-form-modal .cancel-btn, .android-dialog .btn-secondary, .modal-backdrop .btn-secondary, .modal-backdrop .btn-close, .modal-backdrop .close-btn, .btn-modal-close'
@@ -381,22 +393,15 @@ export function App() {
             return;
           }
 
-          // 4. Priority 2: Step back in visited page history stack
-          const stack = navStackRef.current;
-          if (stack.length > 1) {
-            stack.pop(); // remove current page
-            const prevPage = stack[stack.length - 1] || 'home';
-            setCurrentPage(prevPage);
-            window.location.hash = prevPage === 'home' ? '#home' : `#${prevPage}`;
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            return;
-          }
-
-          // If on a page other than home and stack has no previous page, go back to home
+          // 4. Priority 2: From any page other than home, go directly back to Home
           if (currentPage !== 'home') {
             navStackRef.current = ['home'];
+            isProgrammaticHashRef.current = true;
             setCurrentPage('home');
             window.location.hash = '#home';
+            setTimeout(() => {
+              isProgrammaticHashRef.current = false;
+            }, 80);
             window.scrollTo({ top: 0, behavior: 'smooth' });
             return;
           }
@@ -429,7 +434,7 @@ export function App() {
     return () => {
       if (backListener && backListener.remove) backListener.remove();
     };
-  }, [isQuickAddOpen, isChangePasswordOpen, currentPage]);
+  }, [calcLockEnabled, isCalcUnlocked, isQuickAddOpen, isChangePasswordOpen, isCalcLockModalOpen, currentPage]);
 
   const navigateTo = (page) => {
     if (page !== currentPage) {
@@ -461,56 +466,57 @@ export function App() {
     }
   };
 
-  // 0. Disguised GST Calculator Lock Gate (before splash/login/app)
-  if (calcLockEnabled && !isCalcUnlocked) {
-    return (
-      <GstCalculatorLock
-        onVerifyPin={handleVerifyCalculatorPin}
-        onUnlock={handleUnlockCalculator}
-      />
-    );
-  }
+  const isCalcLocked = calcLockEnabled && !isCalcUnlocked;
 
-  if (calcLockChecking) {
+  // Hide all direct children of document.body (including #root and any portaled modals) while locked
+  useEffect(() => {
+    document.body.classList.toggle('calc-locked', isCalcLocked);
+    return () => {
+      document.body.classList.remove('calc-locked');
+    };
+  }, [isCalcLocked]);
+
+  if (calcLockChecking && !isCalcLocked) {
     return null;
   }
 
-  // 1. Splash loading state while verifying existing session
-  if (authLoading) {
-    return (
-      <div className="auth-splash-loading">
-        <div className="splash-logo-pulse">
-          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2.2">
-            <path d="M10 17h4V5H2v12h3" />
-            <path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1" />
-            <circle cx="7.5" cy="17.5" r="2.5" />
-            <circle cx="17.5" cy="17.5" r="2.5" />
-          </svg>
+  const renderAppContent = () => {
+    // 1. Splash loading state while verifying existing session
+    if (authLoading) {
+      return (
+        <div className="auth-splash-loading">
+          <div className="splash-logo-pulse">
+            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2.2">
+              <path d="M10 17h4V5H2v12h3" />
+              <path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1" />
+              <circle cx="7.5" cy="17.5" r="2.5" />
+              <circle cx="17.5" cy="17.5" r="2.5" />
+            </svg>
+          </div>
+          <div className="splash-pulse-bar"></div>
+          <span className="splash-text">Loading Faizan Body Portal...</span>
         </div>
-        <div className="splash-pulse-bar"></div>
-        <span className="splash-text">Loading Faizan Body Portal...</span>
-      </div>
-    );
-  }
+      );
+    }
 
-  // 2. Unauthenticated: Show strictly Login screen (no register)
-  if (!isAuthenticated) {
+    // 2. Unauthenticated: Show strictly Login screen (no register)
+    if (!isAuthenticated) {
+      return (
+        <>
+          <LoginPage onLoginSuccess={() => navigateTo('home')} />
+          <Snackbar
+            message={snackbar.message}
+            type={snackbar.type}
+            onClose={() => setSnackbar({ message: '', type: 'info' })}
+          />
+        </>
+      );
+    }
+
+    // 3. Authenticated: Render Main App Shell (kept mounted when locked so forms/pages preserve state)
     return (
-      <>
-        <LoginPage onLoginSuccess={() => navigateTo('home')} />
-        <Snackbar
-          message={snackbar.message}
-          type={snackbar.type}
-          onClose={() => setSnackbar({ message: '', type: 'info' })}
-        />
-      </>
-    );
-  }
-
-  // 3. Authenticated: Render Main App Shell
-  return (
-    <DeleteRequestProvider onNotify={(msg, type) => setSnackbar({ message: msg, type })}>
-    <div className="app-root">
+      <DeleteRequestProvider onNotify={(msg, type) => setSnackbar({ message: msg, type })}>
+      <div className="app-root">
       {/* 1. Global Persistent Sticky Header */}
       <AppHeader
         onOpenChangePassword={() => setIsChangePasswordOpen(true)}
@@ -661,6 +667,25 @@ export function App() {
       />
     </div>
     </DeleteRequestProvider>
+    );
+  };
+
+  return (
+    <>
+      <div style={isCalcLocked ? { display: 'none' } : undefined} aria-hidden={isCalcLocked || undefined}>
+        {renderAppContent()}
+      </div>
+      {isCalcLocked &&
+        createPortal(
+          <div className="gst-calc-overlay">
+            <GstCalculatorLock
+              onVerifyPin={handleVerifyCalculatorPin}
+              onUnlock={handleUnlockCalculator}
+            />
+          </div>,
+          document.body
+        )}
+    </>
   );
 }
 
