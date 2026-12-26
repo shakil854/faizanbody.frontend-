@@ -30,8 +30,32 @@ export function OrderFormModal({
   const [workersList, setWorkersList] = useState([]);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [syncToBatch, setSyncToBatch] = useState(true);
   const scrollRef = useRef(null);
   const lastModeSwitchRef = useRef(0);
+
+  const batchSiblingCount = React.useMemo(() => {
+    if (!initialData?.id) return 0;
+    const cached = orderService.getCachedOrders() || [];
+    if (initialData.batch_group_id) {
+      const count = cached.filter((o) => o.batch_group_id === initialData.batch_group_id).length;
+      return count > 1 ? count : 2;
+    }
+    const notes = typeof initialData.notes === 'string' ? initialData.notes : '';
+    const match = notes.match(/^(Approved from Quotation [^\s•(]+)\s+\(ગાડી \d+\/(\d+)\)/);
+    if (match) {
+      const prefix = `${match[1]} (ગાડી `;
+      const count = cached.filter((o) => typeof o.notes === 'string' && o.notes.startsWith(prefix)).length;
+      return count > 1 ? count : Number(match[2]) || 0;
+    }
+    return 0;
+  }, [initialData, isOpen]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setSyncToBatch(true);
+    }
+  }, [isOpen, initialData?.id]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -564,7 +588,8 @@ export function OrderFormModal({
 
     try {
       setIsSubmitting(true);
-      await onSave(formData);
+      const payload = batchSiblingCount > 1 ? { ...formData, sync_to_batch: syncToBatch } : formData;
+      await onSave(payload);
       onClose();
     } catch (err) {
       const msg = err.response?.data?.message || err.message || 'Error saving work order';
@@ -1102,7 +1127,34 @@ export function OrderFormModal({
               )}
             </div>
 
-            <div className="footer-right">
+            <div className="footer-right" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+              {!isViewMode && batchSiblingCount > 1 && (
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    background: syncToBatch ? '#eff6ff' : '#f8fafc',
+                    border: `1px solid ${syncToBatch ? '#93c5fd' : '#cbd5e1'}`,
+                    color: syncToBatch ? '#1d4ed8' : '#475569',
+                    borderRadius: '8px',
+                    padding: '0.35rem 0.6rem',
+                    fontSize: '0.76rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    userSelect: 'none',
+                  }}
+                  title="આ ગ્રુપની બધી ગાડીઓમાં આ જ વિગત સેવ કરો"
+                >
+                  <input
+                    type="checkbox"
+                    checked={syncToBatch}
+                    onChange={(e) => setSyncToBatch(e.target.checked)}
+                    style={{ accentColor: '#2563eb', cursor: 'pointer' }}
+                  />
+                  <span>બધી {batchSiblingCount} ગાડીમાં સેવ કરો</span>
+                </label>
+              )}
               {isViewMode ? (
                 canEdit ? (
                   <button

@@ -94,7 +94,12 @@ export function OrdersPage({ onBackToHome }) {
     try {
       if (editingOrder) {
         await orderService.updateOrder(editingOrder.id, formData);
-        showSnackbar(`Work order "${formData.order_no || formData.truck_chassis_no}" updated successfully!`, 'success');
+        showSnackbar(
+          formData.sync_to_batch
+            ? `Work order & all linked trucks in this group updated successfully!`
+            : `Work order "${formData.order_no || formData.truck_chassis_no}" updated successfully!`,
+          'success'
+        );
       } else {
         await orderService.createOrder(formData);
         showSnackbar(`New work order "${formData.truck_chassis_no}" created successfully!`, 'success');
