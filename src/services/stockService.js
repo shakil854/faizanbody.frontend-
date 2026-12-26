@@ -1,5 +1,6 @@
 import axiosInstance from '../api/axiosInstance';
 import { ENDPOINTS } from '../api/endpoints';
+import { API_BASE_URL } from '../config/api.config';
 
 let cachedItems = null;
 let cachedCategories = null;
@@ -323,6 +324,25 @@ export const stockService = {
 
     return data;
   },
+
+  async uploadItemPhoto(file, itemId = 'common') {
+    const formData = new FormData();
+    formData.append('photo', file);
+    formData.append('itemId', String(itemId));
+    const response = await axiosInstance.post(ENDPOINTS.STOCK_UPLOAD_PHOTO, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data?.data;
+  },
 };
+
+export function getStockPhotoUrl(url) {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:') || url.startsWith('data:')) {
+    return url;
+  }
+  const base = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+  return `${base}${url.startsWith('/') ? '' : '/'}${url}`;
+}
 
 export default stockService;

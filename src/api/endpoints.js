@@ -25,6 +25,7 @@ export const ENDPOINTS = {
   STOCK_CATEGORY_UPDATE: (id) => `/stock/categories/${id}`,
   STOCK_CATEGORY_DELETE: (id) => `/stock/categories/${id}`,
   STOCK_ITEMS: '/stock/items',
+  STOCK_UPLOAD_PHOTO: '/stock/upload-photo',
   STOCK_ITEM_DETAIL: (id) => `/stock/items/${id}`,
   STOCK_ITEM_ADJUST: (id) => `/stock/items/${id}/adjust`,
   STOCK_ITEM_TRANSACTIONS: (id) => `/stock/items/${id}/transactions`,

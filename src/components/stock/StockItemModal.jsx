@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { stockService, getStockPhotoUrl } from '../../services/stockService';
+import { capturePhotoFromCamera, pickPhotosFromGallery, compressImageFile } from '../../utils/nativeCamera';
 
 const COMMON_UNITS = [
   'Pcs',
@@ -45,6 +47,15 @@ export function StockItemModal({
   const [inlineCatLoading, setInlineCatLoading] = useState(false);
   const [errors, setErrors] = useState({});
 
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [isPhotoPreviewOpen, setIsPhotoPreviewOpen] = useState(false);
+
+  const fileInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
+
   useEffect(() => {
     if (initialData) {
       setFormData({
@@ -57,6 +68,9 @@ export function StockItemModal({
         location: initialData.location || '',
         notes: initialData.notes || '',
       });
+      setPhotoUrl(initialData.photo_url || '');
+      setPhotoPreview(initialData.photo_url ? getStockPhotoUrl(initialData.photo_url) : '');
+      setPhotoFile(null);
     } else {
       setFormData({
         name: '',
@@ -68,11 +82,15 @@ export function StockItemModal({
         location: '',
         notes: '',
       });
+      setPhotoUrl('');
+      setPhotoPreview('');
+      setPhotoFile(null);
     }
     setIsAddingInlineCat(false);
     setInlineCatName('');
     setErrors({});
-  }, [initialData, isOpen, categories]);
+    setIsPhotoPreviewOpen(false);
+  }, [initialData, isOpen, categories, defaultCategory]);
 
   if (!isOpen) return null;
 
@@ -105,6 +123,54 @@ export function StockItemModal({
     }
   };
 
+  const handleProcessPhoto = async (file) => {
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file, 1280, 0.78);
+      setPhotoFile(compressed);
+      setPhotoPreview(URL.createObjectURL(compressed));
+    } catch {
+      setPhotoFile(file);
+      setPhotoPreview(URL.createObjectURL(file));
+    }
+  };
+
+  const handleCameraTrigger = async () => {
+    try {
+      const files = await capturePhotoFromCamera();
+      if (files && files.length > 0) {
+        await handleProcessPhoto(files[0]);
+      }
+    } catch {
+      cameraInputRef.current?.click();
+    }
+  };
+
+  const handleGalleryTrigger = async () => {
+    try {
+      const files = await pickPhotosFromGallery();
+      if (files && files.length > 0) {
+        await handleProcessPhoto(files[0]);
+      }
+    } catch {
+      fileInputRef.current?.click();
+    }
+  };
+
+  const onPhotoInputChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      await handleProcessPhoto(file);
+    }
+    if (e.target) e.target.value = '';
+  };
+
+  const handleRemovePhoto = () => {
+    setPhotoFile(null);
+    setPhotoUrl('');
+    setPhotoPreview('');
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     const errs = {};
@@ -123,8 +189,19 @@ export function StockItemModal({
     }
 
     try {
+      let finalPhotoUrl = photoUrl || null;
+      if (photoFile) {
+        setUploadingPhoto(true);
+        const uploaded = await stockService.uploadItemPhoto(photoFile, initialData?.id || 'common');
+        if (uploaded?.url) {
+          finalPhotoUrl = uploaded.url;
+        }
+        setUploadingPhoto(false);
+      }
+
       const payload = {
         ...formData,
+        photo_url: finalPhotoUrl,
         quantity: formData.quantity === '' ? 0 : parseFloat(formData.quantity) || 0,
         min_alert_quantity: formData.min_alert_quantity === '' ? 0 : parseFloat(formData.min_alert_quantity) || 0,
       };
@@ -135,6 +212,7 @@ export function StockItemModal({
       }
       await onSave(payload);
     } catch (err) {
+      setUploadingPhoto(false);
       // error handled by parent snackbar
     }
   };
@@ -375,7 +453,7 @@ export function StockItemModal({
             </div>
 
             {/* Notes / Specs */}
-            <div className="form-group">
+            <div className="form-group" style={{ marginBottom: '1rem' }}>
               <label className="form-label" style={{ fontWeight: 600 }}>
                 Notes / Specifications
               </label>
@@ -386,8 +464,110 @@ export function StockItemModal({
                 placeholder="e.g. Tata Steel grade, 20ft length, heavy gauge"
                 value={formData.notes}
                 onChange={handleChange}
-                disabled={isSubmitting}
+                disabled={isSubmitting || uploadingPhoto}
               />
+            </div>
+
+            {/* Item Photo (Optional) */}
+            <div className="form-group">
+              <label className="form-label" style={{ fontWeight: 600 }}>
+                Item Photo (Optional)
+              </label>
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={onPhotoInputChange}
+                style={{ display: 'none' }}
+              />
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={onPhotoInputChange}
+                style={{ display: 'none' }}
+              />
+
+              {photoPreview ? (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.75rem',
+                    padding: '0.6rem',
+                    borderRadius: '10px',
+                    border: '1px solid #e2e8f0',
+                    background: '#f8fafc',
+                  }}
+                >
+                  <img
+                    src={photoPreview}
+                    alt="Stock item preview"
+                    onClick={() => setIsPhotoPreviewOpen(true)}
+                    style={{
+                      width: '64px',
+                      height: '64px',
+                      objectFit: 'cover',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      cursor: 'pointer',
+                      flexShrink: 0,
+                    }}
+                    title="Click to view full photo"
+                  />
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', flex: 1 }}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={handleCameraTrigger}
+                      disabled={isSubmitting || uploadingPhoto}
+                      style={{ padding: '0.35rem 0.65rem', fontSize: '0.8rem' }}
+                    >
+                      📷 Camera
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={handleGalleryTrigger}
+                      disabled={isSubmitting || uploadingPhoto}
+                      style={{ padding: '0.35rem 0.65rem', fontSize: '0.8rem' }}
+                    >
+                      🖼️ Gallery
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={handleRemovePhoto}
+                      disabled={isSubmitting || uploadingPhoto}
+                      style={{ padding: '0.35rem 0.65rem', fontSize: '0.8rem', color: '#dc2626', borderColor: '#fecaca' }}
+                    >
+                      ✕ Remove
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleCameraTrigger}
+                    disabled={isSubmitting || uploadingPhoto}
+                    style={{ flex: 1, minWidth: '130px', padding: '0.55rem 0.75rem', fontSize: '0.85rem' }}
+                  >
+                    📷 Take Photo
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleGalleryTrigger}
+                    disabled={isSubmitting || uploadingPhoto}
+                    style={{ flex: 1, minWidth: '130px', padding: '0.55rem 0.75rem', fontSize: '0.85rem' }}
+                  >
+                    🖼️ Choose Photo
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -397,20 +577,71 @@ export function StockItemModal({
               type="button"
               className="btn btn-secondary"
               onClick={onClose}
-              disabled={isSubmitting}
+              disabled={isSubmitting || uploadingPhoto}
             >
               Cancel
             </button>
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={isSubmitting}
+              disabled={isSubmitting || uploadingPhoto}
             >
-              {isSubmitting ? 'Saving...' : isEditing ? 'Update Item' : 'Add Item'}
+              {uploadingPhoto ? 'Uploading Photo...' : isSubmitting ? 'Saving...' : isEditing ? 'Update Item' : 'Add Item'}
             </button>
           </div>
         </form>
       </div>
+
+      {isPhotoPreviewOpen && photoPreview && (
+        <div
+          className="order-photo-lightbox"
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsPhotoPreviewOpen(false);
+          }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 100000,
+            background: 'rgba(0,0,0,0.88)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem',
+          }}
+        >
+          <button
+            type="button"
+            className="lightbox-close"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsPhotoPreviewOpen(false);
+            }}
+            style={{
+              position: 'absolute',
+              top: '1rem',
+              right: '1rem',
+              background: '#ffffff',
+              color: '#0f172a',
+              border: 'none',
+              borderRadius: '999px',
+              width: '36px',
+              height: '36px',
+              fontSize: '1.1rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            ✕
+          </button>
+          <img
+            src={photoPreview}
+            alt="Stock item full preview"
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: '94vw', maxHeight: '88vh', borderRadius: '10px', objectFit: 'contain' }}
+          />
+        </div>
+      )}
     </div>
   );
 }

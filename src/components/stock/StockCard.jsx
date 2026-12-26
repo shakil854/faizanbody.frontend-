@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { DeleteActionButton } from '../common/DeleteActionButton';
+import { getStockPhotoUrl } from '../../services/stockService';
 
 export const StockCard = React.memo(function StockCard({
   item,
@@ -16,6 +18,8 @@ export const StockCard = React.memo(function StockCard({
   onViewHistory,
   onOrder,
 }) {
+  const [isPhotoOpen, setIsPhotoOpen] = useState(false);
+  const photoFullUrl = item.photo_url ? getStockPhotoUrl(item.photo_url) : '';
   const isLow = Number(item.quantity) <= Number(item.min_alert_quantity);
   const unitPrice = Number(item.unit_price) || 0;
   const totalValue = (Number(item.quantity) || 0) * unitPrice;
@@ -26,14 +30,33 @@ export const StockCard = React.memo(function StockCard({
     <div className={`stock-item-compact-card ${isLow ? 'is-low-stock' : ''}`}>
       {/* Top Row: Category & Location Tags + Title + Actions */}
       <div className="stock-card-top-row">
-        <div className="stock-card-meta">
-          <div className="stock-card-badge-line">
-            <span className="stock-category-pill">{item.category_name}</span>
-            {item.location && (
-              <span className="stock-location-pill">📍 {item.location}</span>
-            )}
+        <div className="stock-card-meta" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          {photoFullUrl && (
+            <img
+              src={photoFullUrl}
+              alt={item.name}
+              onClick={() => setIsPhotoOpen(true)}
+              style={{
+                width: '44px',
+                height: '44px',
+                objectFit: 'cover',
+                borderRadius: '8px',
+                border: '1px solid #cbd5e1',
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+              title="Click to view photo"
+            />
+          )}
+          <div style={{ minWidth: 0 }}>
+            <div className="stock-card-badge-line">
+              <span className="stock-category-pill">{item.category_name}</span>
+              {item.location && (
+                <span className="stock-location-pill">📍 {item.location}</span>
+              )}
+            </div>
+            <h4 className="stock-card-title">{item.name}</h4>
           </div>
-          <h4 className="stock-card-title">{item.name}</h4>
         </div>
 
         {/* Compact Action Icons */}
@@ -173,6 +196,54 @@ export const StockCard = React.memo(function StockCard({
           </button>
         </div>
       )}
+
+      {isPhotoOpen &&
+        photoFullUrl &&
+        createPortal(
+          <div
+            className="order-photo-lightbox"
+            onClick={() => setIsPhotoOpen(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 100000,
+              background: 'rgba(0,0,0,0.88)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '1rem',
+            }}
+          >
+            <button
+              type="button"
+              className="lightbox-close"
+              onClick={() => setIsPhotoOpen(false)}
+              style={{
+                position: 'absolute',
+                top: '1rem',
+                right: '1rem',
+                background: '#ffffff',
+                color: '#0f172a',
+                border: 'none',
+                borderRadius: '999px',
+                width: '36px',
+                height: '36px',
+                fontSize: '1.1rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              ✕
+            </button>
+            <img
+              src={photoFullUrl}
+              alt={item.name}
+              onClick={(e) => e.stopPropagation()}
+              style={{ maxWidth: '94vw', maxHeight: '88vh', borderRadius: '10px', objectFit: 'contain' }}
+            />
+          </div>,
+          document.body
+        )}
     </div>
   );
 });

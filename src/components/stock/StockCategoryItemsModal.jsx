@@ -1,5 +1,7 @@
 import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { DeleteActionButton } from '../common/DeleteActionButton';
+import { getStockPhotoUrl } from '../../services/stockService';
 
 /**
  * StockCategoryItemsModal Component (Compact & Mobile Responsive)
@@ -29,6 +31,7 @@ export function StockCategoryItemsModal({
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState('all'); // 'all' | 'low_stock'
+  const [previewPhoto, setPreviewPhoto] = useState(null); // { url, name }
 
   // Filter items in modal
   const filteredCategoryItems = useMemo(() => {
@@ -232,13 +235,32 @@ export function StockCategoryItemsModal({
                     key={item.id}
                     className={`cat-compact-item-card ${isLow ? 'card-is-low' : ''}`}
                   >
-                    {/* Line 1: Name, Location, Stock Badge */}
+                    {/* Line 1: Photo, Name, Location, Stock Badge */}
                     <div className="cat-item-top-line">
-                      <div className="cat-item-info-meta">
-                        <span className="cat-item-title">{item.name}</span>
-                        {item.location && (
-                          <span className="cat-item-rack-tag">📍 {item.location}</span>
+                      <div className="cat-item-info-meta" style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                        {item.photo_url && (
+                          <img
+                            src={getStockPhotoUrl(item.photo_url)}
+                            alt={item.name}
+                            onClick={() => setPreviewPhoto({ url: getStockPhotoUrl(item.photo_url), name: item.name })}
+                            style={{
+                              width: '40px',
+                              height: '40px',
+                              objectFit: 'cover',
+                              borderRadius: '8px',
+                              border: '1px solid #cbd5e1',
+                              cursor: 'pointer',
+                              flexShrink: 0,
+                            }}
+                            title="Click to view photo"
+                          />
                         )}
+                        <div style={{ minWidth: 0 }}>
+                          <span className="cat-item-title">{item.name}</span>
+                          {item.location && (
+                            <span className="cat-item-rack-tag">📍 {item.location}</span>
+                          )}
+                        </div>
                       </div>
 
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '3px' }}>
@@ -401,6 +423,53 @@ export function StockCategoryItemsModal({
           </div>
         </div>
       </div>
+
+      {previewPhoto &&
+        createPortal(
+          <div
+            className="order-photo-lightbox"
+            onClick={() => setPreviewPhoto(null)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 100000,
+              background: 'rgba(0,0,0,0.88)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '1rem',
+            }}
+          >
+            <button
+              type="button"
+              className="lightbox-close"
+              onClick={() => setPreviewPhoto(null)}
+              style={{
+                position: 'absolute',
+                top: '1rem',
+                right: '1rem',
+                background: '#ffffff',
+                color: '#0f172a',
+                border: 'none',
+                borderRadius: '999px',
+                width: '36px',
+                height: '36px',
+                fontSize: '1.1rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              ✕
+            </button>
+            <img
+              src={previewPhoto.url}
+              alt={previewPhoto.name}
+              onClick={(e) => e.stopPropagation()}
+              style={{ maxWidth: '94vw', maxHeight: '88vh', borderRadius: '10px', objectFit: 'contain' }}
+            />
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
